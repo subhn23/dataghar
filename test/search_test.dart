@@ -187,6 +187,7 @@ void main() {
       final old = AppDatabase(NativeDatabase(file));
       await DataRepository(old).importWorkbook(workbook(), 'kept');
       await old.customStatement('DROP TABLE saved_views');
+      await old.customStatement('DROP TABLE dashboards');
       await old.customStatement('ALTER TABLE changes DROP COLUMN from_edit');
       await old.customStatement('PRAGMA user_version = 1');
       await old.close();

@@ -2383,6 +2383,319 @@ class SavedViewsCompanion extends UpdateCompanion<SavedView> {
   }
 }
 
+class $DashboardsTable extends Dashboards
+    with TableInfo<$DashboardsTable, Dashboard> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DashboardsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _datasetIdMeta = const VerificationMeta(
+    'datasetId',
+  );
+  @override
+  late final GeneratedColumn<String> datasetId = GeneratedColumn<String>(
+    'dataset_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES datasets (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _configJsonMeta = const VerificationMeta(
+    'configJson',
+  );
+  @override
+  late final GeneratedColumn<String> configJson = GeneratedColumn<String>(
+    'config_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, datasetId, name, configJson];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'dashboards';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Dashboard> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('dataset_id')) {
+      context.handle(
+        _datasetIdMeta,
+        datasetId.isAcceptableOrUnknown(data['dataset_id']!, _datasetIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_datasetIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('config_json')) {
+      context.handle(
+        _configJsonMeta,
+        configJson.isAcceptableOrUnknown(data['config_json']!, _configJsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_configJsonMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Dashboard map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Dashboard(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      datasetId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dataset_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      configJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}config_json'],
+      )!,
+    );
+  }
+
+  @override
+  $DashboardsTable createAlias(String alias) {
+    return $DashboardsTable(attachedDatabase, alias);
+  }
+}
+
+class Dashboard extends DataClass implements Insertable<Dashboard> {
+  final String id;
+  final String datasetId;
+  final String name;
+  final String configJson;
+  const Dashboard({
+    required this.id,
+    required this.datasetId,
+    required this.name,
+    required this.configJson,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['dataset_id'] = Variable<String>(datasetId);
+    map['name'] = Variable<String>(name);
+    map['config_json'] = Variable<String>(configJson);
+    return map;
+  }
+
+  DashboardsCompanion toCompanion(bool nullToAbsent) {
+    return DashboardsCompanion(
+      id: Value(id),
+      datasetId: Value(datasetId),
+      name: Value(name),
+      configJson: Value(configJson),
+    );
+  }
+
+  factory Dashboard.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Dashboard(
+      id: serializer.fromJson<String>(json['id']),
+      datasetId: serializer.fromJson<String>(json['datasetId']),
+      name: serializer.fromJson<String>(json['name']),
+      configJson: serializer.fromJson<String>(json['configJson']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'datasetId': serializer.toJson<String>(datasetId),
+      'name': serializer.toJson<String>(name),
+      'configJson': serializer.toJson<String>(configJson),
+    };
+  }
+
+  Dashboard copyWith({
+    String? id,
+    String? datasetId,
+    String? name,
+    String? configJson,
+  }) => Dashboard(
+    id: id ?? this.id,
+    datasetId: datasetId ?? this.datasetId,
+    name: name ?? this.name,
+    configJson: configJson ?? this.configJson,
+  );
+  Dashboard copyWithCompanion(DashboardsCompanion data) {
+    return Dashboard(
+      id: data.id.present ? data.id.value : this.id,
+      datasetId: data.datasetId.present ? data.datasetId.value : this.datasetId,
+      name: data.name.present ? data.name.value : this.name,
+      configJson: data.configJson.present
+          ? data.configJson.value
+          : this.configJson,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Dashboard(')
+          ..write('id: $id, ')
+          ..write('datasetId: $datasetId, ')
+          ..write('name: $name, ')
+          ..write('configJson: $configJson')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, datasetId, name, configJson);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Dashboard &&
+          other.id == this.id &&
+          other.datasetId == this.datasetId &&
+          other.name == this.name &&
+          other.configJson == this.configJson);
+}
+
+class DashboardsCompanion extends UpdateCompanion<Dashboard> {
+  final Value<String> id;
+  final Value<String> datasetId;
+  final Value<String> name;
+  final Value<String> configJson;
+  final Value<int> rowid;
+  const DashboardsCompanion({
+    this.id = const Value.absent(),
+    this.datasetId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.configJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DashboardsCompanion.insert({
+    required String id,
+    required String datasetId,
+    required String name,
+    required String configJson,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       datasetId = Value(datasetId),
+       name = Value(name),
+       configJson = Value(configJson);
+  static Insertable<Dashboard> custom({
+    Expression<String>? id,
+    Expression<String>? datasetId,
+    Expression<String>? name,
+    Expression<String>? configJson,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (datasetId != null) 'dataset_id': datasetId,
+      if (name != null) 'name': name,
+      if (configJson != null) 'config_json': configJson,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DashboardsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? datasetId,
+    Value<String>? name,
+    Value<String>? configJson,
+    Value<int>? rowid,
+  }) {
+    return DashboardsCompanion(
+      id: id ?? this.id,
+      datasetId: datasetId ?? this.datasetId,
+      name: name ?? this.name,
+      configJson: configJson ?? this.configJson,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (datasetId.present) {
+      map['dataset_id'] = Variable<String>(datasetId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (configJson.present) {
+      map['config_json'] = Variable<String>(configJson.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DashboardsCompanion(')
+          ..write('id: $id, ')
+          ..write('datasetId: $datasetId, ')
+          ..write('name: $name, ')
+          ..write('configJson: $configJson, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $MetaTable extends Meta with TableInfo<$MetaTable, MetaData> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -2599,6 +2912,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $RecordsTable records = $RecordsTable(this);
   late final $ChangesTable changes = $ChangesTable(this);
   late final $SavedViewsTable savedViews = $SavedViewsTable(this);
+  late final $DashboardsTable dashboards = $DashboardsTable(this);
   late final $MetaTable meta = $MetaTable(this);
   late final Index recordsBySheet = Index(
     'records_by_sheet',
@@ -2619,6 +2933,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     records,
     changes,
     savedViews,
+    dashboards,
     meta,
     recordsBySheet,
     changesByDataset,
@@ -2659,6 +2974,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('saved_views', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'datasets',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('dashboards', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -2715,6 +3037,24 @@ final class $$DatasetsTableReferences
     ).filter((f) => f.datasetId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_changesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$DashboardsTable, List<Dashboard>>
+  _dashboardsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.dashboards,
+    aliasName: 'datasets__id__dashboards__dataset_id',
+  );
+
+  $$DashboardsTableProcessedTableManager get dashboardsRefs {
+    final manager = $$DashboardsTableTableManager(
+      $_db,
+      $_db.dashboards,
+    ).filter((f) => f.datasetId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_dashboardsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -2791,6 +3131,31 @@ class $$DatasetsTableFilterComposer
           }) => $$ChangesTableFilterComposer(
             $db: $db,
             $table: $db.changes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> dashboardsRefs(
+    Expression<bool> Function($$DashboardsTableFilterComposer f) f,
+  ) {
+    final $$DashboardsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.dashboards,
+      getReferencedColumn: (t) => t.datasetId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DashboardsTableFilterComposer(
+            $db: $db,
+            $table: $db.dashboards,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -2901,6 +3266,31 @@ class $$DatasetsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> dashboardsRefs<T extends Object>(
+    Expression<T> Function($$DashboardsTableAnnotationComposer a) f,
+  ) {
+    final $$DashboardsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.dashboards,
+      getReferencedColumn: (t) => t.datasetId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DashboardsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.dashboards,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$DatasetsTableTableManager
@@ -2916,7 +3306,11 @@ class $$DatasetsTableTableManager
           $$DatasetsTableUpdateCompanionBuilder,
           (Dataset, $$DatasetsTableReferences),
           Dataset,
-          PrefetchHooks Function({bool sheetsRefs, bool changesRefs})
+          PrefetchHooks Function({
+            bool sheetsRefs,
+            bool changesRefs,
+            bool dashboardsRefs,
+          })
         > {
   $$DatasetsTableTableManager(_$AppDatabase db, $DatasetsTable table)
     : super(
@@ -2965,52 +3359,86 @@ class $$DatasetsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({sheetsRefs = false, changesRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (sheetsRefs) db.sheets,
-                if (changesRefs) db.changes,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (sheetsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      Dataset,
-                      $DatasetsTable,
-                      Sheet,
-                      $SheetsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$DatasetsTableReferences
-                          ._sheetsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$DatasetsTableReferences(db, table, p0).sheetsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'dataset_id',
-                      typedResults: items,
-                    ),
-                  if (changesRefs)
-                    await $_getPrefetchedDataByColumns<
-                      Dataset,
-                      $DatasetsTable,
-                      Change,
-                      $ChangesTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$DatasetsTableReferences
-                          ._changesRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$DatasetsTableReferences(db, table, p0).changesRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'dataset_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({
+                sheetsRefs = false,
+                changesRefs = false,
+                dashboardsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (sheetsRefs) db.sheets,
+                    if (changesRefs) db.changes,
+                    if (dashboardsRefs) db.dashboards,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (sheetsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Dataset,
+                          $DatasetsTable,
+                          Sheet,
+                          $SheetsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$DatasetsTableReferences
+                              ._sheetsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$DatasetsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).sheetsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'dataset_id',
+                          typedResults: items,
+                        ),
+                      if (changesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Dataset,
+                          $DatasetsTable,
+                          Change,
+                          $ChangesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$DatasetsTableReferences
+                              ._changesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$DatasetsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).changesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'dataset_id',
+                          typedResults: items,
+                        ),
+                      if (dashboardsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Dataset,
+                          $DatasetsTable,
+                          Dashboard,
+                          $DashboardsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$DatasetsTableReferences
+                              ._dashboardsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$DatasetsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).dashboardsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'dataset_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -3027,7 +3455,11 @@ typedef $$DatasetsTableProcessedTableManager =
       $$DatasetsTableUpdateCompanionBuilder,
       (Dataset, $$DatasetsTableReferences),
       Dataset,
-      PrefetchHooks Function({bool sheetsRefs, bool changesRefs})
+      PrefetchHooks Function({
+        bool sheetsRefs,
+        bool changesRefs,
+        bool dashboardsRefs,
+      })
     >;
 typedef $$SheetsTableCreateCompanionBuilder = SheetsCompanion Function({
   required String id,
@@ -4987,6 +5419,302 @@ typedef $$SavedViewsTableProcessedTableManager =
       SavedView,
       PrefetchHooks Function({bool sheetId})
     >;
+typedef $$DashboardsTableCreateCompanionBuilder = DashboardsCompanion Function({
+  required String id,
+  required String datasetId,
+  required String name,
+  required String configJson,
+  Value<int> rowid,
+});
+typedef $$DashboardsTableUpdateCompanionBuilder = DashboardsCompanion Function({
+  Value<String> id,
+  Value<String> datasetId,
+  Value<String> name,
+  Value<String> configJson,
+  Value<int> rowid,
+});
+
+final class $$DashboardsTableReferences
+    extends BaseReferences<_$AppDatabase, $DashboardsTable, Dashboard> {
+  $$DashboardsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $DatasetsTable _datasetIdTable(_$AppDatabase db) =>
+      db.datasets.createAlias('dashboards__dataset_id__datasets__id');
+
+  $$DatasetsTableProcessedTableManager get datasetId {
+    final $_column = $_itemColumn<String>('dataset_id')!;
+
+    final manager = $$DatasetsTableTableManager(
+      $_db,
+      $_db.datasets,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_datasetIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$DashboardsTableFilterComposer
+    extends Composer<_$AppDatabase, $DashboardsTable> {
+  $$DashboardsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get configJson => $composableBuilder(
+    column: $table.configJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$DatasetsTableFilterComposer get datasetId {
+    final $$DatasetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.datasetId,
+      referencedTable: $db.datasets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DatasetsTableFilterComposer(
+            $db: $db,
+            $table: $db.datasets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DashboardsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DashboardsTable> {
+  $$DashboardsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get configJson => $composableBuilder(
+    column: $table.configJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$DatasetsTableOrderingComposer get datasetId {
+    final $$DatasetsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.datasetId,
+      referencedTable: $db.datasets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DatasetsTableOrderingComposer(
+            $db: $db,
+            $table: $db.datasets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DashboardsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DashboardsTable> {
+  $$DashboardsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get configJson => $composableBuilder(
+    column: $table.configJson,
+    builder: (column) => column,
+  );
+
+  $$DatasetsTableAnnotationComposer get datasetId {
+    final $$DatasetsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.datasetId,
+      referencedTable: $db.datasets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DatasetsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.datasets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DashboardsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DashboardsTable,
+          Dashboard,
+          $$DashboardsTableFilterComposer,
+          $$DashboardsTableOrderingComposer,
+          $$DashboardsTableAnnotationComposer,
+          $$DashboardsTableCreateCompanionBuilder,
+          $$DashboardsTableUpdateCompanionBuilder,
+          (Dashboard, $$DashboardsTableReferences),
+          Dashboard,
+          PrefetchHooks Function({bool datasetId})
+        > {
+  $$DashboardsTableTableManager(_$AppDatabase db, $DashboardsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DashboardsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DashboardsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DashboardsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> datasetId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> configJson = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DashboardsCompanion(
+                id: id,
+                datasetId: datasetId,
+                name: name,
+                configJson: configJson,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String datasetId,
+                required String name,
+                required String configJson,
+                Value<int> rowid = const Value.absent(),
+              }) => DashboardsCompanion.insert(
+                id: id,
+                datasetId: datasetId,
+                name: name,
+                configJson: configJson,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DashboardsTable, Dashboard>(table),
+                  $$DashboardsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({datasetId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (datasetId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.datasetId,
+                        referencedTable: $$DashboardsTableReferences
+                            ._datasetIdTable(db),
+                        referencedColumn: $$DashboardsTableReferences
+                            ._datasetIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$DashboardsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DashboardsTable,
+      Dashboard,
+      $$DashboardsTableFilterComposer,
+      $$DashboardsTableOrderingComposer,
+      $$DashboardsTableAnnotationComposer,
+      $$DashboardsTableCreateCompanionBuilder,
+      $$DashboardsTableUpdateCompanionBuilder,
+      (Dashboard, $$DashboardsTableReferences),
+      Dashboard,
+      PrefetchHooks Function({bool datasetId})
+    >;
 typedef $$MetaTableCreateCompanionBuilder = MetaCompanion Function({
   required String name,
   required String value,
@@ -5135,5 +5863,7 @@ class $AppDatabaseManager {
       $$ChangesTableTableManager(_db, _db.changes);
   $$SavedViewsTableTableManager get savedViews =>
       $$SavedViewsTableTableManager(_db, _db.savedViews);
+  $$DashboardsTableTableManager get dashboards =>
+      $$DashboardsTableTableManager(_db, _db.dashboards);
   $$MetaTableTableManager get meta => $$MetaTableTableManager(_db, _db.meta);
 }

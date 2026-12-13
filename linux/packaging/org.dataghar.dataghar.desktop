@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=DataGhar
+Comment=Search and chart spreadsheets on your own devices
+Exec=dataghar
+Icon=org.dataghar.dataghar
+Terminal=false
+Categories=Office;Database;

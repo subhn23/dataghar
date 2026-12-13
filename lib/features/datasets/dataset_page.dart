@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/data_repository.dart';
 import '../../data/db/database.dart';
+import '../dashboard/dashboards_page.dart';
 import '../import/import_page.dart';
 import '../search/search_cubit.dart';
 import '../search/search_view.dart';
@@ -47,6 +48,15 @@ class _DatasetPageState extends State<DatasetPage> {
             appBar: AppBar(
               title: Text(widget.dataset.name),
               actions: [
+                IconButton(
+                  tooltip: 'Dashboards',
+                  icon: const Icon(Icons.dashboard_outlined),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => DashboardsPage(dataset: widget.dataset),
+                    ),
+                  ),
+                ),
                 IconButton(
                   tooltip: 'Update from file',
                   icon: const Icon(Icons.sync),

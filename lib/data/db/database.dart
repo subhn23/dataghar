@@ -92,6 +92,18 @@ class SavedViews extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Kept apart from the data, so that it can be shared as a template.
+class Dashboards extends Table {
+  TextColumn get id => text()();
+  TextColumn get datasetId =>
+      text().references(Datasets, #id, onDelete: KeyAction.cascade)();
+  TextColumn get name => text()();
+  TextColumn get configJson => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 class Meta extends Table {
   TextColumn get name => text()();
   TextColumn get value => text()();
@@ -101,13 +113,22 @@ class Meta extends Table {
 }
 
 @DriftDatabase(
-  tables: [Datasets, Sheets, SheetColumns, Records, Changes, SavedViews, Meta],
+  tables: [
+    Datasets,
+    Sheets,
+    SheetColumns,
+    Records,
+    Changes,
+    SavedViews,
+    Dashboards,
+    Meta,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -116,6 +137,7 @@ class AppDatabase extends _$AppDatabase {
         await migrator.createTable(savedViews);
         await migrator.addColumn(changes, changes.fromEdit);
       }
+      if (from < 3) await migrator.createTable(dashboards);
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );

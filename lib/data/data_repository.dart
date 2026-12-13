@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../core/hlc.dart';
 import '../core/ids.dart';
 import '../core/normalize.dart';
+import 'dashboard/dashboard.dart';
 import 'db/database.dart';
 import 'search/search.dart';
 import 'spreadsheet/workbook.dart';
@@ -585,6 +586,65 @@ class DataRepository {
 
   Future<void> deleteView(String id) =>
       (db.delete(db.savedViews)..where((v) => v.id.equals(id))).go();
+
+  Future<List<Dashboard>> dashboards([String? datasetId]) {
+    final query = db.select(db.dashboards)
+      ..orderBy([(d) => OrderingTerm.asc(d.name)]);
+    if (datasetId != null) {
+      query.where((d) => d.datasetId.equals(datasetId));
+    }
+    return query.get();
+  }
+
+  Future<Dashboard> createDashboard(
+    String datasetId,
+    String name, [
+    DashboardConfig config = const DashboardConfig(),
+  ]) => db
+      .into(db.dashboards)
+      .insertReturning(
+        DashboardsCompanion.insert(
+          id: newId(),
+          datasetId: datasetId,
+          name: name,
+          configJson: jsonEncode(config.toJson()),
+        ),
+      );
+
+  Future<void> saveDashboard(String id, DashboardConfig config) =>
+      (db.update(db.dashboards)..where((d) => d.id.equals(id))).write(
+        DashboardsCompanion(configJson: Value(jsonEncode(config.toJson()))),
+      );
+
+  Future<void> deleteDashboard(String id) =>
+      (db.delete(db.dashboards)..where((d) => d.id.equals(id))).go();
+
+  /// Every sheet of a dataset with its rows, keyed by sheet name.
+  Future<Map<String, SheetData>> sheetData(String datasetId) async {
+    final result = <String, SheetData>{};
+    for (final sheet in await sheets(datasetId)) {
+      final stored = await columns(sheet.id);
+      final records =
+          await (db.select(db.records)
+                ..where(
+                  (r) => r.sheetId.equals(sheet.id) & r.deleted.equals(false),
+                )
+                ..orderBy([(r) => OrderingTerm.asc(r.position)]))
+              .get();
+      result[sheet.name] = SheetData(
+        sheet.name,
+        {for (final c in stored) c.name: ColumnKind.values[c.kind]},
+        [
+          for (final r in records)
+            () {
+              final values = jsonDecode(r.valuesJson) as Map<String, Object?>;
+              return {for (final c in stored) c.name: values[c.id]};
+            }(),
+        ],
+      );
+    }
+    return result;
+  }
 
   Future<Hlc> _clock() async {
     final values = {
