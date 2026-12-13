@@ -16,7 +16,7 @@ DataGhar keeps a copy on your device, and everything after that happens locally.
 ## Status
 
 DataGhar is in early development. The single-device app works; connecting
-devices to each other is not built yet.
+devices is at the trial stage: a screen that connects two of them and sends text.
 
 | Platform | State |
 | --- | --- |
@@ -62,6 +62,27 @@ devices to each other is not built yet.
 - Count rows, or take the sum or average of a column.
 - Reuse a dashboard's layout on another dataset with the same column names. Only
   the configuration is copied, never the data.
+
+## Connecting devices (trial)
+
+The devices icon on the home screen connects two devices on the same network
+with WebRTC. No server is involved, not even to set up the connection:
+
+1. On one device choose **Start** and copy the code it shows to the other.
+2. On the other choose **Join**, paste the code and copy the reply back.
+3. Both screens show the same six-digit number once connected.
+
+It has been tried between the Linux app and the WebAssembly web app on one
+computer, in both directions. Two separate devices have not been tried yet.
+
+To repeat that automatic trial (needs Node and Chromium):
+
+```sh
+flutter build web --wasm --no-web-resources-cdn -t tool/spike/main.dart -o /tmp/spike_web
+flutter build linux --release -t tool/spike/main.dart
+node tool/spike/run.mjs build/linux/x64/release/bundle/dataghar /tmp/spike_web /tmp
+flutter build linux --release   # restore the normal app
+```
 
 ## Privacy and security
 
@@ -135,6 +156,7 @@ install -Dm644 linux/packaging/org.dataghar.dataghar.png \
 | [drift](https://pub.dev/packages/drift) | SQLite database, on all platforms |
 | [excel_plus](https://pub.dev/packages/excel_plus), [csv_plus](https://pub.dev/packages/csv_plus) | Reading spreadsheets |
 | [fl_chart](https://pub.dev/packages/fl_chart) | Pie charts |
+| [flutter_webrtc](https://pub.dev/packages/flutter_webrtc) | The direct connection between devices |
 | [flutter_secure_storage](https://pub.dev/packages/flutter_secure_storage) | The database key |
 
 ```
@@ -164,7 +186,8 @@ The icons are drawn in `assets/icon/*.svg`. After changing them, run
 - [x] Search, saved views and editing
 - [x] Encrypted storage (Linux, Android)
 - [x] Dashboards and templates
-- [ ] Connection trials: WebRTC on the local network, Bluetooth as a fallback
+- [x] Connection trial over the local network (WebRTC)
+- [ ] Bluetooth fallback, which needs an Android phone as one of the two devices
 - [ ] Send datasets or templates to another device
 - [ ] Sync between devices, with per-device view or edit permission
 - [ ] Optional Google Drive backup, encrypted or not

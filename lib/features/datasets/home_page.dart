@@ -6,6 +6,8 @@ import '../../core/persistence.dart';
 import '../../data/data_repository.dart';
 import '../../data/db/database.dart';
 import '../../data/db/open.dart';
+import '../connect/connect_cubit.dart';
+import '../connect/connect_page.dart';
 import '../import/import_page.dart';
 import 'cubits.dart';
 import 'dataset_page.dart';
@@ -20,6 +22,18 @@ class HomePage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('DataGhar'),
         actions: [
+          IconButton(
+            tooltip: 'Connect devices (trial)',
+            icon: const Icon(Icons.devices),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => BlocProvider(
+                  create: (_) => ConnectCubit(),
+                  child: const ConnectPage(),
+                ),
+              ),
+            ),
+          ),
           if (kIsWeb)
             IconButton(
               tooltip: 'Keep data in this browser',

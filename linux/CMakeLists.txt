@@ -74,6 +74,12 @@ set_target_properties(${BINARY_NAME}
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# Newer compilers warn inside flutter_webrtc's own sources, which the standard
+# settings turn into an error. Keep the warning, without failing the build.
+if(TARGET flutter_webrtc_plugin)
+  target_compile_options(flutter_webrtc_plugin PRIVATE -Wno-error)
+endif()
+
 
 # === Installation ===
 # By default, "installing" just makes a relocatable bundle in the build
