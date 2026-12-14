@@ -15,14 +15,17 @@ DataGhar keeps a copy on your device, and everything after that happens locally.
 
 ## Status
 
-DataGhar is in early development. The single-device app works, and can send
+DataGhar is in early development (`v0.0.1`). The single-device app works, and can send
 data to another device. Keeping two devices in sync is not built yet.
+
+- **Web app:** https://subhn23.github.io/dataghar/
+- **Downloads:** [GitHub Releases](https://github.com/subhn23/dataghar/releases)
 
 | Platform | State |
 | --- | --- |
 | Linux | Builds and runs |
-| Web (WebAssembly) | Builds and loads in Chromium |
-| Android | Not yet built or tested |
+| Web (WebAssembly) | Builds and runs ([live demo](https://subhn23.github.io/dataghar/)) |
+| Android | Builds and runs |
 
 ## Features
 
@@ -57,23 +60,25 @@ data to another device. Keeping two devices in sync is not built yet.
 
 **Dashboards**
 
-- Count tiles, bar charts (optionally split by a second column), pie charts and
-  filtered tables.
-- Count rows, or take the sum or average of a column.
+- An **Overview** dashboard is auto-generated on import, and you can also
+  **Auto-generate** or create custom dashboards anytime.
+- Count/sum/average KPI tiles, bar charts (optionally split by a second
+  column), pie charts and filtered tables.
 - Reuse a dashboard's layout on another dataset with the same column names. Only
   the configuration is copied, never the data.
 
-## Sending to another device
+## Connecting & sending to another device
 
-The devices icon on the home screen connects two devices on the same network
-with WebRTC. No server is involved, not even to set up the connection:
+The **Connect** button on the home screen links two devices on the same Wi-Fi
+network with WebRTC. No external server is involved:
 
-1. On one device choose **Start**. It shows a code, as text and as a QR code.
-2. On the other choose **Join**, then paste or scan that code. Give its reply
-   back to the first device in the same way.
-3. Check that both show the same six-digit number, and confirm it. Nothing can
-   be sent or accepted before that.
-4. Choose a dataset and send it. The other device must accept.
+1. **Nearby devices (Android & Linux):** Open **Connect** on both devices. They
+   discover each other automatically on your Wi-Fi; tap a device and tap
+   **Accept** on the other screen.
+2. **QR + 4-digit PIN (including Web):** Tap **Show QR** on Android or Linux,
+   then **Scan QR** on the other device (or browser) and enter the 4-digit PIN.
+   *(A manual `DG1:` code fallback is also available.)*
+3. Choose a dataset and send it. The other device must accept.
 
 - **With data** sends the rows, edit history, saved views and dashboards. If the
   other device already has that dataset, it can replace it or keep its own.
@@ -82,20 +87,8 @@ with WebRTC. No server is involved, not even to set up the connection:
   names, or to a new empty one. Names you typed, such as dashboard titles, are
   included.
 
-The web app can scan QR codes with a camera. Linux has no scanner, so paste the
-code there.
-
-Transfers have been tried between the Linux app and the web app on one computer,
-in both directions. Two separate devices and a real camera have not been tried.
-
-To repeat that automatic trial (needs Node and Chromium):
-
-```sh
-flutter build web --wasm --no-web-resources-cdn -t tool/spike/main.dart -o /tmp/spike_web
-flutter build linux --release -t tool/spike/main.dart
-node tool/spike/run.mjs build/linux/x64/release/bundle/dataghar /tmp/spike_web /tmp
-flutter build linux --release   # restore the normal app
-```
+The Android and web apps can scan QR codes with a camera. Linux has no camera
+scanner, so use **Nearby devices**, **Show QR**, or paste a code there.
 
 ## Privacy and security
 
