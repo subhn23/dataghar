@@ -16,6 +16,12 @@ String encodeSignal(String type, String sdp) {
 (String, String) decodeSignal(String code) {
   // Chat apps and terminals like to wrap long lines.
   final text = code.replaceAll(RegExp(r'\s'), '');
+  if (RegExp(r'^\d{6}$').hasMatch(text)) {
+    throw const FormatException(
+      'That is the 6-digit security number. Scan or paste the DG1: code '
+      'from the other device instead.',
+    );
+  }
   if (!text.startsWith(_prefix) || text.length > 20000) {
     throw const FormatException('This is not a DataGhar code.');
   }

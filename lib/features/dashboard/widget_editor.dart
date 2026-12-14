@@ -140,6 +140,12 @@ class _WidgetEditorState extends State<WidgetEditor> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
           _choose<WidgetType>(
             'Type',
             type,
@@ -227,6 +233,10 @@ class _WidgetEditorState extends State<WidgetEditor> {
                 ),
               ),
             ],
+          ),
+                ],
+              ),
+            ),
           ),
         ],
       ),

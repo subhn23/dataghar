@@ -27,9 +27,10 @@ class PeerLink implements Channel {
 
   /// Set once both codes are known.
   String? confirmation;
+  String? failureReason;
   String? _offerSdp;
 
-  Future<String> createOffer() async {
+  Future<String> createOfferSdp() async {
     final connection = await _connect();
     _use(await connection.createDataChannel('data', RTCDataChannelInit()));
     // Data only: audio and video sections would treble the size of the code.
@@ -42,8 +43,20 @@ class PeerLink implements Channel {
         'optional': <Object>[],
       }),
     );
-    _offerSdp = await _gathered(connection);
-    return encodeSignal('offer', _offerSdp!);
+    return _offerSdp = await _gathered(connection);
+  }
+
+  Future<String> createOffer() async =>
+      encodeSignal('offer', await createOfferSdp());
+
+  Future<String> acceptOfferSdp(String sdp) async {
+    final connection = await _connect();
+    connection.onDataChannel = _use;
+    await connection.setRemoteDescription(RTCSessionDescription(sdp, 'offer'));
+    await connection.setLocalDescription(await connection.createAnswer());
+    final answer = await _gathered(connection);
+    confirmation = confirmationCode(sdp, answer);
+    return answer;
   }
 
   Future<String> acceptOffer(String code) async {
@@ -51,13 +64,15 @@ class PeerLink implements Channel {
     if (type != 'offer') {
       throw const FormatException('This is a reply code, not a first code.');
     }
-    final connection = await _connect();
-    connection.onDataChannel = _use;
-    await connection.setRemoteDescription(RTCSessionDescription(sdp, type));
-    await connection.setLocalDescription(await connection.createAnswer());
-    final answer = await _gathered(connection);
-    confirmation = confirmationCode(sdp, answer);
-    return encodeSignal('answer', answer);
+    return encodeSignal('answer', await acceptOfferSdp(sdp));
+  }
+
+  Future<void> acceptAnswerSdp(String sdp) async {
+    if (_offerSdp == null) {
+      throw const FormatException('Paste the reply from the other device.');
+    }
+    confirmation = confirmationCode(_offerSdp!, sdp);
+    await _connection!.setRemoteDescription(RTCSessionDescription(sdp, 'answer'));
   }
 
   Future<void> acceptAnswer(String code) async {
@@ -65,8 +80,7 @@ class PeerLink implements Channel {
     if (type != 'answer' || _offerSdp == null) {
       throw const FormatException('Paste the reply from the other device.');
     }
-    confirmation = confirmationCode(_offerSdp!, sdp);
-    await _connection!.setRemoteDescription(RTCSessionDescription(sdp, type));
+    await acceptAnswerSdp(sdp);
   }
 
   @override
@@ -86,8 +100,24 @@ class PeerLink implements Channel {
     // No STUN or TURN servers: only addresses on the local network are used.
     final connection = await createPeerConnection({'iceServers': <Object>[]});
     connection.onConnectionState = (state) {
-      if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
-          state == RTCPeerConnectionState.RTCPeerConnectionStateClosed) {
+      if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed) {
+        failureReason ??= _open.isCompleted
+            ? 'The connection to the other device was lost.'
+            : 'Could not reach the other device. Check that both devices are '
+                  'on the same network, no firewall is blocking local traffic, '
+                  'and the reply code is entered promptly.';
+        _lost();
+      } else if (state == RTCPeerConnectionState.RTCPeerConnectionStateClosed) {
+        _lost();
+      }
+    };
+    connection.onIceConnectionState = (state) {
+      if (state == RTCIceConnectionState.RTCIceConnectionStateFailed) {
+        failureReason ??= _open.isCompleted
+            ? 'The connection to the other device was lost.'
+            : 'Timed out trying to reach the other device. Check that both '
+                  'devices are on the same network, no firewall is blocking '
+                  'local traffic, and the reply code is entered promptly.';
         _lost();
       }
     };

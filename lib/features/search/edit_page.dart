@@ -102,29 +102,39 @@ class _EditPageState extends State<EditPage> {
       key: _form,
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-        child: Column(
-          children: [
-            for (final c in widget.columns)
-              TextFormField(
-                controller: _text[c.id],
-                readOnly: c.id == widget.keyColumnId,
-                decoration: InputDecoration(
-                  labelText: c.name,
-                  helperText: c.id == widget.keyColumnId
-                      ? 'Key column: identifies the row, so it is fixed'
-                      : null,
-                ),
-                validator: (text) {
-                  if (text == displayValue(widget.values[c.id])) return null;
-                  try {
-                    parseInput(text!, ColumnKind.values[c.kind]);
-                    return null;
-                  } on FormatException catch (e) {
-                    return e.message;
-                  }
-                },
-              ),
-          ],
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Column(
+              children: [
+                for (final c in widget.columns)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: TextFormField(
+                      controller: _text[c.id],
+                      readOnly: c.id == widget.keyColumnId,
+                      decoration: InputDecoration(
+                        labelText: c.name,
+                        helperText: c.id == widget.keyColumnId
+                            ? 'Key column: identifies the row, so it is fixed'
+                            : null,
+                      ),
+                      validator: (text) {
+                        if (text == displayValue(widget.values[c.id])) {
+                          return null;
+                        }
+                        try {
+                          parseInput(text!, ColumnKind.values[c.kind]);
+                          return null;
+                        } on FormatException catch (e) {
+                          return e.message;
+                        }
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     ),

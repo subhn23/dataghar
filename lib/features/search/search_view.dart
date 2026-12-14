@@ -61,12 +61,23 @@ class _SearchViewState extends State<SearchView>
         return Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
               child: TextField(
                 controller: _query,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search),
-                  labelText: 'Search',
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: 'Search rows…',
+                  suffixIcon: state.config.query.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Clear search',
+                          icon: const Icon(Icons.close),
+                          onPressed: () {
+                            _debounce?.cancel();
+                            _query.clear();
+                            context.read<SearchCubit>().setQuery('');
+                          },
+                        ),
                 ),
                 onChanged: _typed,
               ),
@@ -121,18 +132,20 @@ class _Toolbar extends StatelessWidget {
   Widget build(BuildContext context) {
     final cubit = context.read<SearchCubit>();
     final config = state.config;
+    final scheme = Theme.of(context).colorScheme;
     final filtered = [
       for (final c in state.columns)
         if (config.filters.containsKey(c.column.id)) c,
     ];
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Wrap(
         spacing: 8,
-        runSpacing: 4,
+        runSpacing: 6,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           ActionChip(
+            avatar: const Icon(Icons.view_column_outlined, size: 18),
             label: Text(
               config.queryColumns.isEmpty
                   ? 'All columns'
@@ -142,6 +155,8 @@ class _Toolbar extends StatelessWidget {
           ),
           for (final column in filtered)
             InputChip(
+              backgroundColor: scheme.secondaryContainer,
+              labelStyle: TextStyle(color: scheme.onSecondaryContainer),
               label: Text(
                 '${column.label}: ${config.filters[column.column.id]!.length}',
               ),
@@ -160,7 +175,7 @@ class _Toolbar extends StatelessWidget {
                 PopupMenuItem(value: c, child: Text(c.label)),
             ],
             child: const Chip(
-              avatar: Icon(Icons.filter_list),
+              avatar: Icon(Icons.filter_list, size: 18),
               label: Text('Filter'),
             ),
           ),
@@ -180,7 +195,10 @@ class _Toolbar extends StatelessWidget {
                   PopupMenuItem(value: s.id, child: Text(s.name)),
               ],
               child: Chip(
-                avatar: const Icon(Icons.link),
+                backgroundColor: config.linkedSheetId != null
+                    ? scheme.tertiaryContainer
+                    : null,
+                avatar: const Icon(Icons.link, size: 18),
                 label: Text(
                   state.linkable
                           .where((s) => s.id == config.linkedSheetId)
@@ -191,7 +209,7 @@ class _Toolbar extends StatelessWidget {
               ),
             ),
           ActionChip(
-            avatar: const Icon(Icons.bookmark_add_outlined),
+            avatar: const Icon(Icons.bookmark_add_outlined, size: 18),
             label: const Text('Save view'),
             onPressed: () async {
               final name = await askName(context, 'Save view');
@@ -200,7 +218,13 @@ class _Toolbar extends StatelessWidget {
           ),
           for (final view in state.views)
             InputChip(
-              avatar: const Icon(Icons.bookmark),
+              backgroundColor: scheme.primaryContainer,
+              labelStyle: TextStyle(color: scheme.onPrimaryContainer),
+              avatar: Icon(
+                Icons.bookmark,
+                size: 18,
+                color: scheme.onPrimaryContainer,
+              ),
               label: Text(view.name),
               onPressed: () => cubit.openView(view),
               onDeleted: () => cubit.deleteView(view.id),
@@ -243,26 +267,65 @@ class _Results extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (state.rows.isEmpty) return const Center(child: Text('No rows match.'));
-    return SingleChildScrollView(
-      key: ValueKey(state.offset),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: DataTable(
-          showCheckboxColumn: false,
-          columns: [
-            for (final c in state.columns) DataColumn(label: Text(c.label)),
+    final scheme = Theme.of(context).colorScheme;
+    if (state.rows.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.search_off_rounded,
+              size: 40,
+              color: scheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 8),
+            const Text('No rows match.'),
           ],
-          rows: [
-            for (final row in state.rows)
-              DataRow(
-                onSelectChanged: (_) => _edit(context, row.recordId),
-                cells: [
-                  for (final value in row.cells)
-                    DataCell(Text(displayValue(value))),
-                ],
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: SingleChildScrollView(
+          key: ValueKey(state.offset),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: DataTable(
+              showCheckboxColumn: false,
+              headingRowColor: WidgetStatePropertyAll(
+                scheme.surfaceContainerHigh,
               ),
-          ],
+              columns: [
+                for (final c in state.columns)
+                  DataColumn(
+                    label: Text(
+                      c.label,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: c.linked ? scheme.tertiary : scheme.onSurface,
+                      ),
+                    ),
+                  ),
+              ],
+              rows: [
+                for (final (i, row) in state.rows.indexed)
+                  DataRow(
+                    color: i.isOdd
+                        ? WidgetStatePropertyAll(
+                            scheme.surfaceContainerLowest,
+                          )
+                        : null,
+                    onSelectChanged: (_) => _edit(context, row.recordId),
+                    cells: [
+                      for (final value in row.cells)
+                        DataCell(Text(displayValue(value))),
+                    ],
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -277,27 +340,43 @@ class _Pager extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<SearchCubit>();
+    final scheme = Theme.of(context).colorScheme;
     final end = state.offset + state.rows.length;
     final of = state.matched == state.total
         ? '${state.total}'
         : '${state.matched} (${state.total} rows)';
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        IconButton(
-          tooltip: 'Previous page',
-          icon: const Icon(Icons.chevron_left),
-          onPressed: state.offset == 0
-              ? null
-              : () => cubit.showPage(state.offset - SearchCubit.pageSize),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        border: Border(
+          top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5)),
         ),
-        Text('${state.matched == 0 ? 0 : state.offset + 1}–$end of $of'),
-        IconButton(
-          tooltip: 'Next page',
-          icon: const Icon(Icons.chevron_right),
-          onPressed: end >= state.matched ? null : () => cubit.showPage(end),
-        ),
-      ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          IconButton.filledTonal(
+            tooltip: 'Previous page',
+            icon: const Icon(Icons.chevron_left),
+            onPressed: state.offset == 0
+                ? null
+                : () => cubit.showPage(state.offset - SearchCubit.pageSize),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              '${state.matched == 0 ? 0 : state.offset + 1}–$end of $of',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+          ),
+          IconButton.filledTonal(
+            tooltip: 'Next page',
+            icon: const Icon(Icons.chevron_right),
+            onPressed: end >= state.matched ? null : () => cubit.showPage(end),
+          ),
+        ],
+      ),
     );
   }
 }

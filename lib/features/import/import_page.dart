@@ -74,8 +74,8 @@ class ImportPage extends StatelessWidget {
             conflicts,
             useFile,
           ),
-          ImportDone(:final message) => _Result(message),
-          ImportFailure(:final message) => _Result(message),
+          ImportDone(:final message) => _Result(message, isError: false),
+          ImportFailure(:final message) => _Result(message, isError: true),
         },
       ),
     );
@@ -83,27 +83,62 @@ class ImportPage extends StatelessWidget {
 }
 
 class _Result extends StatelessWidget {
-  const _Result(this.message);
+  const _Result(this.message, {required this.isError});
 
   final String message;
+  final bool isError;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(child: SingleChildScrollView(child: Text(message))),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: isError
+                          ? scheme.errorContainer
+                          : scheme.primaryContainer,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      isError
+                          ? Icons.error_outline
+                          : Icons.check_circle_outline,
+                      size: 36,
+                      color: isError
+                          ? scheme.onErrorContainer
+                          : scheme.onPrimaryContainer,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Text(message, textAlign: TextAlign.center),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Close'),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Review extends StatefulWidget {
@@ -152,62 +187,174 @@ class _ReviewState extends State<_Review> {
     }
   }
 
+  IconData _kindIcon(ColumnKind kind) => switch (kind) {
+    ColumnKind.text => Icons.notes_rounded,
+    ColumnKind.code => Icons.tag_rounded,
+    ColumnKind.number => Icons.numbers_rounded,
+    ColumnKind.date => Icons.calendar_today_rounded,
+    ColumnKind.boolean => Icons.toggle_on_outlined,
+  };
+
   @override
   Widget build(BuildContext context) {
     final bloc = context.read<ImportBloc>();
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       children: [
-        Text('Check the columns, then import.'),
-        for (final (s, sheet) in widget.workbook.sheets.indexed)
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: scheme.secondaryContainer,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.tune_rounded, color: scheme.onSecondaryContainer),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Check column types and choose a key column so future '
+                  'file updates can match rows.',
+                  style: text.bodyMedium?.copyWith(
+                    color: scheme.onSecondaryContainer,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        for (final (s, sheet) in widget.workbook.sheets.indexed) ...[
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '${sheet.name} · ${sheet.rows.length} rows',
-                    style: Theme.of(context).textTheme.titleMedium,
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: scheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          Icons.table_chart_outlined,
+                          size: 18,
+                          color: scheme.onPrimaryContainer,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '${sheet.name} · ${sheet.rows.length} rows',
+                          style: text.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 12),
                   for (final (c, column) in sheet.columns.indexed)
-                    Row(
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          Icon(
+                            _kindIcon(column.kind),
+                            size: 18,
+                            color: scheme.primary,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(child: Text(column.name)),
+                          DropdownButton<ColumnKind>(
+                            value: column.kind,
+                            underline: const SizedBox.shrink(),
+                            onChanged: (kind) =>
+                                bloc.add(ImportEvent.kindChanged(s, c, kind!)),
+                            items: [
+                              for (final kind in ColumnKind.values)
+                                DropdownMenuItem(
+                                  value: kind,
+                                  child: Text(kind.name),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+                    decoration: BoxDecoration(
+                      color: scheme.tertiaryContainer.withValues(alpha: 0.6),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: Text(column.name)),
-                        DropdownButton<ColumnKind>(
-                          value: column.kind,
-                          onChanged: (kind) =>
-                              bloc.add(ImportEvent.kindChanged(s, c, kind!)),
-                          items: [
-                            for (final kind in ColumnKind.values)
-                              DropdownMenuItem(
-                                value: kind,
-                                child: Text(kind.name),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.vpn_key_outlined,
+                              size: 16,
+                              color: scheme.onTertiaryContainer,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'Key column (matches rows on future updates)',
+                                style: text.labelMedium?.copyWith(
+                                  color: scheme.onTertiaryContainer,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
+                            ),
+                          ],
+                        ),
+                        DropdownButton<int>(
+                          isExpanded: true,
+                          underline: const SizedBox.shrink(),
+                          value: sheet.keyColumn ?? -1,
+                          onChanged: (c) => bloc.add(
+                            ImportEvent.keyChanged(s, c == -1 ? null : c),
+                          ),
+                          items: [
+                            const DropdownMenuItem(
+                              value: -1,
+                              child: Text('None'),
+                            ),
+                            for (final (c, column) in sheet.columns.indexed)
+                              if (_keyable[s][c])
+                                DropdownMenuItem(
+                                  value: c,
+                                  child: Text(column.name),
+                                ),
                           ],
                         ),
                       ],
                     ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Key column (identifies a row when you update from a file)',
-                  ),
-                  DropdownButton<int>(
-                    isExpanded: true,
-                    value: sheet.keyColumn ?? -1,
-                    onChanged: (c) =>
-                        bloc.add(ImportEvent.keyChanged(s, c == -1 ? null : c)),
-                    items: [
-                      const DropdownMenuItem(value: -1, child: Text('None')),
-                      for (final (c, column) in sheet.columns.indexed)
-                        if (_keyable[s][c])
-                          DropdownMenuItem(value: c, child: Text(column.name)),
-                    ],
                   ),
                 ],
               ),
             ),
           ),
+          const SizedBox(height: 8),
+        ],
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }

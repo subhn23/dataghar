@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../data/connect/discovery.dart';
 import '../../data/db/database.dart';
 import 'connect_cubit.dart';
 import 'scan_page.dart';
@@ -14,27 +15,194 @@ class ConnectPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final cubit = context.watch<ConnectCubit>();
     return Scaffold(
-      appBar: AppBar(title: const Text('Send to another device')),
+      appBar: AppBar(title: const Text('Connect')),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: switch (cubit.state) {
-            ConnectIdle(:final error) => [
+        padding: const EdgeInsets.all(24),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: switch (cubit.state) {
+            ConnectIdle(:final error, :final nearby) => [
+              if (canDiscover) ...[
+                Text(
+                  'Nearby devices',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                if (nearby.isEmpty)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              'Looking for DataGhar on your Wi-Fi…',
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  for (final device in nearby)
+                    Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: Theme.of(
+                            context,
+                          ).colorScheme.primaryContainer,
+                          child: Icon(
+                            device.platform == 'android'
+                                ? Icons.phone_android
+                                : Icons.computer,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onPrimaryContainer,
+                          ),
+                        ),
+                        title: Text(device.name),
+                        subtitle: const Text('Tap to connect'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => cubit.connectTo(device),
+                      ),
+                    ),
+                const Divider(height: 32),
+              ],
               const Text(
-                'Both devices must be on the same network. Press Start on one '
-                'and Join on the other.',
+                'Both devices must be on the same network. '
+                'Show QR on one device and Scan QR on the other.',
               ),
-              if (error != null) _Error(error),
+              if (error != null) ...[const SizedBox(height: 12), _Error(error)],
               const SizedBox(height: 16),
-              FilledButton(onPressed: cubit.start, child: const Text('Start')),
-              const SizedBox(height: 8),
-              OutlinedButton(onPressed: cubit.join, child: const Text('Join')),
+              FilledButton.icon(
+                onPressed: cubit.start,
+                icon: const Icon(Icons.qr_code_2),
+                label: const Text('Show QR'),
+              ),
+              const SizedBox(height: 12),
+              FilledButton.tonalIcon(
+                onPressed: () async {
+                  if (!canScan) {
+                    cubit.join();
+                    return;
+                  }
+                  final code = await Navigator.of(context).push<String>(
+                    MaterialPageRoute(builder: (_) => const ScanPage()),
+                  );
+                  if (code == null) {
+                    cubit.join();
+                  } else {
+                    cubit.submitOffer(code);
+                  }
+                },
+                icon: const Icon(Icons.qr_code_scanner),
+                label: const Text('Scan QR'),
+              ),
+            ],
+            ConnectIncomingPair(:final peerName) => [
+              Card(
+                color: Theme.of(context).colorScheme.secondaryContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Icon(
+                        Icons.devices,
+                        size: 36,
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSecondaryContainer,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        '$peerName wants to connect',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSecondaryContainer,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          TextButton(
+                            onPressed: () => cubit.answerPair(false),
+                            child: const Text('Decline'),
+                          ),
+                          const SizedBox(width: 8),
+                          FilledButton(
+                            onPressed: () => cubit.answerPair(true),
+                            child: const Text('Accept'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ],
             ConnectJoining(:final error) => [
-              const Text('Enter the code shown on the other device.'),
-              _CodeInput(label: 'First code', onCode: cubit.submitOffer),
+              const Text('Scan or paste the DG1: code shown on the other device.'),
+              _CodeInput(
+                label: 'First code (starts with DG1:)',
+                onCode: cubit.submitOffer,
+              ),
               if (error != null) _Error(error),
+            ],
+            ConnectHosting(:final code, :final pin) => [
+              Card(
+                color: Theme.of(context).colorScheme.primaryContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      Text(
+                        'Scan this QR on the other device, then enter PIN:',
+                        style: TextStyle(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onPrimaryContainer,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        pin,
+                        style: Theme.of(context).textTheme.displayMedium
+                            ?.copyWith(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onPrimaryContainer,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 8,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _Code(code),
+            ],
+            ConnectPinRequired(:final error) => [
+              const Text('Enter the 4-digit PIN shown on the other device.'),
+              const SizedBox(height: 12),
+              _PinInput(onPin: cubit.submitPin),
+              if (error != null) ...[const SizedBox(height: 12), _Error(error)],
             ],
             ConnectWorking() => const [
               Center(child: CircularProgressIndicator()),
@@ -48,32 +216,76 @@ class ConnectPage extends StatelessWidget {
               [
                 Text(
                   needsReply
-                      ? '1. Show or copy this code to the other device.'
-                      : 'Show or copy this reply to the first device.',
+                      ? '1. Show this QR (or copy the DG1: code) to the other device.'
+                      : 'Show this reply QR (or copy the DG1: code) back to the first device.',
                 ),
                 _Code(code),
                 if (needsReply) ...[
                   const SizedBox(height: 24),
-                  const Text('2. Then enter the reply it gives you.'),
-                  _CodeInput(label: 'Reply code', onCode: cubit.submitReply),
+                  const Text(
+                    '2. Scan the reply QR from the other device (or paste its DG1: code).',
+                  ),
+                  _CodeInput(
+                    label: 'Reply code (starts with DG1:)',
+                    onCode: cubit.submitReply,
+                  ),
                 ],
-                if (confirmation != null)
-                  Text('Waiting. Confirmation number: $confirmation'),
+                if (confirmation != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    'Waiting for the first device. Security number to compare '
+                    'once connected: $confirmation',
+                  ),
+                ],
                 if (error != null) _Error(error),
               ],
             ConnectConnected state => [_Connected(state)],
             ConnectLost(:final message) => [
-              if (message != null) Text(message),
-              const Text('The connection closed or could not be made.'),
+              if (message != null)
+                Card(
+                  color: Theme.of(context).colorScheme.errorContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.error_outline,
+                          color: Theme.of(context).colorScheme.onErrorContainer,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            message,
+                            style: TextStyle(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onErrorContainer,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                const Text('The connection closed or could not be made.'),
               const SizedBox(height: 16),
-              FilledButton(
+              FilledButton.icon(
                 onPressed: cubit.start,
-                child: const Text('Start again'),
+                icon: const Icon(Icons.qr_code_2),
+                label: const Text('Show QR'),
               ),
               const SizedBox(height: 8),
-              OutlinedButton(onPressed: cubit.join, child: const Text('Join')),
+              FilledButton.tonalIcon(
+                onPressed: cubit.join,
+                icon: const Icon(Icons.qr_code_scanner),
+                label: const Text('Scan QR'),
+              ),
             ],
           },
+            ),
+          ),
         ),
       ),
     );
@@ -106,9 +318,30 @@ class _ConnectedState extends State<_Connected> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Connected. Confirmation number: ${state.confirmation}',
-          style: Theme.of(context).textTheme.titleMedium,
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.primaryContainer,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.verified_user_outlined,
+                color: Theme.of(context).colorScheme.onPrimaryContainer,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Connected. Confirmation number: ${state.confirmation}',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onPrimaryContainer,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         CheckboxListTile(
           title: const Text('The other device shows the same number'),
@@ -319,6 +552,49 @@ class _CodeInputState extends State<_CodeInput> {
               },
             ),
         ],
+      ),
+    ],
+  );
+}
+
+class _PinInput extends StatefulWidget {
+  const _PinInput({required this.onPin});
+
+  final void Function(String) onPin;
+
+  @override
+  State<_PinInput> createState() => _PinInputState();
+}
+
+class _PinInputState extends State<_PinInput> {
+  final _text = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TextField(
+        controller: _text,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        maxLength: 4,
+        textAlign: TextAlign.center,
+        style: Theme.of(
+          context,
+        ).textTheme.headlineMedium?.copyWith(letterSpacing: 8),
+        decoration: const InputDecoration(labelText: '4-digit PIN'),
+        onSubmitted: widget.onPin,
+      ),
+      const SizedBox(height: 12),
+      FilledButton(
+        onPressed: () => widget.onPin(_text.text),
+        child: const Text('Connect'),
       ),
     ],
   );

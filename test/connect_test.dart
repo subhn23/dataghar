@@ -24,7 +24,14 @@ class FakeLink extends PeerLink {
   @override
   Stream<Object> get messages => incoming.stream;
   @override
+  Future<String> createOfferSdp() async => 'offer-sdp';
+  @override
   Future<String> createOffer() async => 'DG1:first';
+  @override
+  Future<void> acceptAnswerSdp(String sdp) async {
+    confirmation = '123456';
+    open.complete();
+  }
   @override
   Future<void> acceptAnswer(String code) async {
     if (code != 'DG1:reply') throw const FormatException('Wrong code.');
@@ -71,7 +78,7 @@ void main() {
           home: BlocProvider(create: (_) => cubit, child: const ConnectPage()),
         ),
       );
-      await tester.tap(find.text('Start'));
+      await tester.tap(find.text('Show QR'));
       await tester.pumpAndSettle();
       expect(find.text('DG1:first'), findsOneWidget);
 
@@ -100,8 +107,58 @@ void main() {
       link.gone.complete();
       await until(() => cubit.state is ConnectLost);
       await tester.pumpAndSettle();
-      expect(find.text('Start again'), findsOneWidget);
+      expect(find.text('Show QR'), findsOneWidget);
       await tester.runAsync(() => db.close());
     },
   );
+
+  testWidgets('DG2 pairing connects with a 4-digit PIN', (tester) async {
+    late AppDatabase db;
+    late ConnectCubit cubit;
+    await tester.runAsync(() async {
+      db = AppDatabase(NativeDatabase.memory());
+      cubit = ConnectCubit(
+        DataRepository(db),
+        createLink: FakeLink.new,
+        sendOffer: (url, pin, offer, {name}) async {
+          if (pin != '4821') throw const FormatException('Wrong PIN.');
+          return 'answer-sdp';
+        },
+      );
+    });
+    Future<void> until(bool Function() done) async {
+      for (var i = 0; i < 100 && !done(); i++) {
+        await tester.pump();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+      }
+      expect(done(), isTrue, reason: '${cubit.state}');
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BlocProvider(create: (_) => cubit, child: const ConnectPage()),
+      ),
+    );
+    await cubit.submitOffer('DG2:http://192.168.1.10:12345');
+    await tester.pumpAndSettle();
+    expect(find.text('4-digit PIN'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '0000');
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Wrong PIN.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '4821');
+    await tester.tap(find.byType(FilledButton));
+    await until(() => cubit.state is ConnectConnected);
+    await tester.pumpAndSettle();
+    expect((cubit.state as ConnectConnected).verified, isTrue);
+
+    await tester.runAsync(() async {
+      await cubit.close();
+      await db.close();
+    });
+  });
 }

@@ -48,14 +48,14 @@ class _DatasetPageState extends State<DatasetPage> {
             appBar: AppBar(
               title: Text(widget.dataset.name),
               actions: [
-                IconButton(
-                  tooltip: 'Dashboards',
-                  icon: const Icon(Icons.dashboard_outlined),
+                FilledButton.tonalIcon(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => DashboardsPage(dataset: widget.dataset),
                     ),
                   ),
+                  icon: const Icon(Icons.dashboard_outlined, size: 18),
+                  label: const Text('Dashboards'),
                 ),
                 IconButton(
                   tooltip: 'Update from file',
@@ -65,6 +65,7 @@ class _DatasetPageState extends State<DatasetPage> {
               ],
               bottom: TabBar(
                 isScrollable: true,
+                tabAlignment: TabAlignment.start,
                 tabs: [for (final sheet in sheets) Tab(text: sheet.name)],
               ),
             ),

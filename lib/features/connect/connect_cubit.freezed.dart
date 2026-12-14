@@ -688,13 +688,16 @@ extension ConnectStatePatterns on ConnectState {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ConnectIdle value)?  idle,TResult Function( ConnectJoining value)?  joining,TResult Function( ConnectWorking value)?  working,TResult Function( ConnectExchanging value)?  exchanging,TResult Function( ConnectConnected value)?  connected,TResult Function( ConnectLost value)?  lost,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ConnectIdle value)?  idle,TResult Function( ConnectIncomingPair value)?  incomingPair,TResult Function( ConnectJoining value)?  joining,TResult Function( ConnectWorking value)?  working,TResult Function( ConnectHosting value)?  hosting,TResult Function( ConnectPinRequired value)?  pinRequired,TResult Function( ConnectExchanging value)?  exchanging,TResult Function( ConnectConnected value)?  connected,TResult Function( ConnectLost value)?  lost,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case ConnectIdle() when idle != null:
-return idle(_that);case ConnectJoining() when joining != null:
+return idle(_that);case ConnectIncomingPair() when incomingPair != null:
+return incomingPair(_that);case ConnectJoining() when joining != null:
 return joining(_that);case ConnectWorking() when working != null:
-return working(_that);case ConnectExchanging() when exchanging != null:
+return working(_that);case ConnectHosting() when hosting != null:
+return hosting(_that);case ConnectPinRequired() when pinRequired != null:
+return pinRequired(_that);case ConnectExchanging() when exchanging != null:
 return exchanging(_that);case ConnectConnected() when connected != null:
 return connected(_that);case ConnectLost() when lost != null:
 return lost(_that);case _:
@@ -715,13 +718,16 @@ return lost(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ConnectIdle value)  idle,required TResult Function( ConnectJoining value)  joining,required TResult Function( ConnectWorking value)  working,required TResult Function( ConnectExchanging value)  exchanging,required TResult Function( ConnectConnected value)  connected,required TResult Function( ConnectLost value)  lost,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ConnectIdle value)  idle,required TResult Function( ConnectIncomingPair value)  incomingPair,required TResult Function( ConnectJoining value)  joining,required TResult Function( ConnectWorking value)  working,required TResult Function( ConnectHosting value)  hosting,required TResult Function( ConnectPinRequired value)  pinRequired,required TResult Function( ConnectExchanging value)  exchanging,required TResult Function( ConnectConnected value)  connected,required TResult Function( ConnectLost value)  lost,}){
 final _that = this;
 switch (_that) {
 case ConnectIdle():
-return idle(_that);case ConnectJoining():
+return idle(_that);case ConnectIncomingPair():
+return incomingPair(_that);case ConnectJoining():
 return joining(_that);case ConnectWorking():
-return working(_that);case ConnectExchanging():
+return working(_that);case ConnectHosting():
+return hosting(_that);case ConnectPinRequired():
+return pinRequired(_that);case ConnectExchanging():
 return exchanging(_that);case ConnectConnected():
 return connected(_that);case ConnectLost():
 return lost(_that);}
@@ -738,13 +744,16 @@ return lost(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ConnectIdle value)?  idle,TResult? Function( ConnectJoining value)?  joining,TResult? Function( ConnectWorking value)?  working,TResult? Function( ConnectExchanging value)?  exchanging,TResult? Function( ConnectConnected value)?  connected,TResult? Function( ConnectLost value)?  lost,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ConnectIdle value)?  idle,TResult? Function( ConnectIncomingPair value)?  incomingPair,TResult? Function( ConnectJoining value)?  joining,TResult? Function( ConnectWorking value)?  working,TResult? Function( ConnectHosting value)?  hosting,TResult? Function( ConnectPinRequired value)?  pinRequired,TResult? Function( ConnectExchanging value)?  exchanging,TResult? Function( ConnectConnected value)?  connected,TResult? Function( ConnectLost value)?  lost,}){
 final _that = this;
 switch (_that) {
 case ConnectIdle() when idle != null:
-return idle(_that);case ConnectJoining() when joining != null:
+return idle(_that);case ConnectIncomingPair() when incomingPair != null:
+return incomingPair(_that);case ConnectJoining() when joining != null:
 return joining(_that);case ConnectWorking() when working != null:
-return working(_that);case ConnectExchanging() when exchanging != null:
+return working(_that);case ConnectHosting() when hosting != null:
+return hosting(_that);case ConnectPinRequired() when pinRequired != null:
+return pinRequired(_that);case ConnectExchanging() when exchanging != null:
 return exchanging(_that);case ConnectConnected() when connected != null:
 return connected(_that);case ConnectLost() when lost != null:
 return lost(_that);case _:
@@ -764,12 +773,15 @@ return lost(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String? error)?  idle,TResult Function( String? error)?  joining,TResult Function()?  working,TResult Function( String code,  bool needsReply,  String? confirmation,  String? error)?  exchanging,TResult Function( String confirmation,  List<Dataset> datasets,  bool verified,  TransferStatus transfer)?  connected,TResult Function( String? message)?  lost,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String? error,  List<NearbyDevice> nearby)?  idle,TResult Function( String peerName)?  incomingPair,TResult Function( String? error)?  joining,TResult Function()?  working,TResult Function( String code,  String pin)?  hosting,TResult Function( String url,  String? error)?  pinRequired,TResult Function( String code,  bool needsReply,  String? confirmation,  String? error)?  exchanging,TResult Function( String confirmation,  List<Dataset> datasets,  bool verified,  TransferStatus transfer)?  connected,TResult Function( String? message)?  lost,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case ConnectIdle() when idle != null:
-return idle(_that.error);case ConnectJoining() when joining != null:
+return idle(_that.error,_that.nearby);case ConnectIncomingPair() when incomingPair != null:
+return incomingPair(_that.peerName);case ConnectJoining() when joining != null:
 return joining(_that.error);case ConnectWorking() when working != null:
-return working();case ConnectExchanging() when exchanging != null:
+return working();case ConnectHosting() when hosting != null:
+return hosting(_that.code,_that.pin);case ConnectPinRequired() when pinRequired != null:
+return pinRequired(_that.url,_that.error);case ConnectExchanging() when exchanging != null:
 return exchanging(_that.code,_that.needsReply,_that.confirmation,_that.error);case ConnectConnected() when connected != null:
 return connected(_that.confirmation,_that.datasets,_that.verified,_that.transfer);case ConnectLost() when lost != null:
 return lost(_that.message);case _:
@@ -790,12 +802,15 @@ return lost(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String? error)  idle,required TResult Function( String? error)  joining,required TResult Function()  working,required TResult Function( String code,  bool needsReply,  String? confirmation,  String? error)  exchanging,required TResult Function( String confirmation,  List<Dataset> datasets,  bool verified,  TransferStatus transfer)  connected,required TResult Function( String? message)  lost,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String? error,  List<NearbyDevice> nearby)  idle,required TResult Function( String peerName)  incomingPair,required TResult Function( String? error)  joining,required TResult Function()  working,required TResult Function( String code,  String pin)  hosting,required TResult Function( String url,  String? error)  pinRequired,required TResult Function( String code,  bool needsReply,  String? confirmation,  String? error)  exchanging,required TResult Function( String confirmation,  List<Dataset> datasets,  bool verified,  TransferStatus transfer)  connected,required TResult Function( String? message)  lost,}) {final _that = this;
 switch (_that) {
 case ConnectIdle():
-return idle(_that.error);case ConnectJoining():
+return idle(_that.error,_that.nearby);case ConnectIncomingPair():
+return incomingPair(_that.peerName);case ConnectJoining():
 return joining(_that.error);case ConnectWorking():
-return working();case ConnectExchanging():
+return working();case ConnectHosting():
+return hosting(_that.code,_that.pin);case ConnectPinRequired():
+return pinRequired(_that.url,_that.error);case ConnectExchanging():
 return exchanging(_that.code,_that.needsReply,_that.confirmation,_that.error);case ConnectConnected():
 return connected(_that.confirmation,_that.datasets,_that.verified,_that.transfer);case ConnectLost():
 return lost(_that.message);}
@@ -812,12 +827,15 @@ return lost(_that.message);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String? error)?  idle,TResult? Function( String? error)?  joining,TResult? Function()?  working,TResult? Function( String code,  bool needsReply,  String? confirmation,  String? error)?  exchanging,TResult? Function( String confirmation,  List<Dataset> datasets,  bool verified,  TransferStatus transfer)?  connected,TResult? Function( String? message)?  lost,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String? error,  List<NearbyDevice> nearby)?  idle,TResult? Function( String peerName)?  incomingPair,TResult? Function( String? error)?  joining,TResult? Function()?  working,TResult? Function( String code,  String pin)?  hosting,TResult? Function( String url,  String? error)?  pinRequired,TResult? Function( String code,  bool needsReply,  String? confirmation,  String? error)?  exchanging,TResult? Function( String confirmation,  List<Dataset> datasets,  bool verified,  TransferStatus transfer)?  connected,TResult? Function( String? message)?  lost,}) {final _that = this;
 switch (_that) {
 case ConnectIdle() when idle != null:
-return idle(_that.error);case ConnectJoining() when joining != null:
+return idle(_that.error,_that.nearby);case ConnectIncomingPair() when incomingPair != null:
+return incomingPair(_that.peerName);case ConnectJoining() when joining != null:
 return joining(_that.error);case ConnectWorking() when working != null:
-return working();case ConnectExchanging() when exchanging != null:
+return working();case ConnectHosting() when hosting != null:
+return hosting(_that.code,_that.pin);case ConnectPinRequired() when pinRequired != null:
+return pinRequired(_that.url,_that.error);case ConnectExchanging() when exchanging != null:
 return exchanging(_that.code,_that.needsReply,_that.confirmation,_that.error);case ConnectConnected() when connected != null:
 return connected(_that.confirmation,_that.datasets,_that.verified,_that.transfer);case ConnectLost() when lost != null:
 return lost(_that.message);case _:
@@ -832,10 +850,17 @@ return lost(_that.message);case _:
 
 
 class ConnectIdle implements ConnectState {
-  const ConnectIdle({this.error});
+  const ConnectIdle({this.error,  List<NearbyDevice> nearby = const <NearbyDevice>[]}): _nearby = nearby;
   
 
  final  String? error;
+ final  List<NearbyDevice> _nearby;
+@JsonKey() List<NearbyDevice> get nearby {
+  if (_nearby is EqualUnmodifiableListView) return _nearby;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_nearby);
+}
+
 
 /// Create a copy of ConnectState
 /// with the given fields replaced by the non-null parameter values.
@@ -847,18 +872,18 @@ $ConnectIdleCopyWith<ConnectIdle> get copyWith => _$ConnectIdleCopyWithImpl<Conn
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is ConnectIdle&&(identical(other.error, error) || other.error == error));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ConnectIdle&&(identical(other.error, error) || other.error == error)&&const DeepCollectionEquality().equals(other.nearby, _nearby));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,error);
+    return Object.hash(runtimeType,error,const DeepCollectionEquality().hash(_nearby));
 }
 
 @override
 String toString() {
-    return 'ConnectState.idle(error: $error)';
+    return 'ConnectState.idle(error: $error, nearby: $nearby)';
 }
 
 
@@ -869,7 +894,7 @@ abstract mixin class $ConnectIdleCopyWith<$Res> implements $ConnectStateCopyWith
   factory $ConnectIdleCopyWith(ConnectIdle value, $Res Function(ConnectIdle) _then) = _$ConnectIdleCopyWithImpl;
 @useResult
 $Res call({
- String? error
+ String? error, List<NearbyDevice> nearby
 });
 
 
@@ -886,10 +911,79 @@ class _$ConnectIdleCopyWithImpl<$Res>
 
 /// Create a copy of ConnectState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? error = freezed,}) {
+@pragma('vm:prefer-inline') $Res call({Object? error = freezed,Object? nearby = null,}) {
   return _then(ConnectIdle(
 error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,nearby: null == nearby ? _self._nearby : nearby // ignore: cast_nullable_to_non_nullable
+as List<NearbyDevice>,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class ConnectIncomingPair implements ConnectState {
+  const ConnectIncomingPair(this.peerName);
+  
+
+ final  String peerName;
+
+/// Create a copy of ConnectState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ConnectIncomingPairCopyWith<ConnectIncomingPair> get copyWith => _$ConnectIncomingPairCopyWithImpl<ConnectIncomingPair>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ConnectIncomingPair&&(identical(other.peerName, peerName) || other.peerName == peerName));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,peerName);
+}
+
+@override
+String toString() {
+    return 'ConnectState.incomingPair(peerName: $peerName)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ConnectIncomingPairCopyWith<$Res> implements $ConnectStateCopyWith<$Res> {
+  factory $ConnectIncomingPairCopyWith(ConnectIncomingPair value, $Res Function(ConnectIncomingPair) _then) = _$ConnectIncomingPairCopyWithImpl;
+@useResult
+$Res call({
+ String peerName
+});
+
+
+
+
+}
+/// @nodoc
+class _$ConnectIncomingPairCopyWithImpl<$Res>
+    implements $ConnectIncomingPairCopyWith<$Res> {
+  _$ConnectIncomingPairCopyWithImpl(this._self, this._then);
+
+  final ConnectIncomingPair _self;
+  final $Res Function(ConnectIncomingPair) _then;
+
+/// Create a copy of ConnectState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? peerName = null,}) {
+  return _then(ConnectIncomingPair(
+null == peerName ? _self.peerName : peerName // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 
@@ -995,6 +1089,146 @@ String toString() {
 
 
 
+
+/// @nodoc
+
+
+class ConnectHosting implements ConnectState {
+  const ConnectHosting(this.code, this.pin);
+  
+
+ final  String code;
+ final  String pin;
+
+/// Create a copy of ConnectState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ConnectHostingCopyWith<ConnectHosting> get copyWith => _$ConnectHostingCopyWithImpl<ConnectHosting>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ConnectHosting&&(identical(other.code, code) || other.code == code)&&(identical(other.pin, pin) || other.pin == pin));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,code,pin);
+}
+
+@override
+String toString() {
+    return 'ConnectState.hosting(code: $code, pin: $pin)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ConnectHostingCopyWith<$Res> implements $ConnectStateCopyWith<$Res> {
+  factory $ConnectHostingCopyWith(ConnectHosting value, $Res Function(ConnectHosting) _then) = _$ConnectHostingCopyWithImpl;
+@useResult
+$Res call({
+ String code, String pin
+});
+
+
+
+
+}
+/// @nodoc
+class _$ConnectHostingCopyWithImpl<$Res>
+    implements $ConnectHostingCopyWith<$Res> {
+  _$ConnectHostingCopyWithImpl(this._self, this._then);
+
+  final ConnectHosting _self;
+  final $Res Function(ConnectHosting) _then;
+
+/// Create a copy of ConnectState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? code = null,Object? pin = null,}) {
+  return _then(ConnectHosting(
+null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
+as String,null == pin ? _self.pin : pin // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class ConnectPinRequired implements ConnectState {
+  const ConnectPinRequired(this.url, {this.error});
+  
+
+ final  String url;
+ final  String? error;
+
+/// Create a copy of ConnectState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ConnectPinRequiredCopyWith<ConnectPinRequired> get copyWith => _$ConnectPinRequiredCopyWithImpl<ConnectPinRequired>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ConnectPinRequired&&(identical(other.url, url) || other.url == url)&&(identical(other.error, error) || other.error == error));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,url,error);
+}
+
+@override
+String toString() {
+    return 'ConnectState.pinRequired(url: $url, error: $error)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ConnectPinRequiredCopyWith<$Res> implements $ConnectStateCopyWith<$Res> {
+  factory $ConnectPinRequiredCopyWith(ConnectPinRequired value, $Res Function(ConnectPinRequired) _then) = _$ConnectPinRequiredCopyWithImpl;
+@useResult
+$Res call({
+ String url, String? error
+});
+
+
+
+
+}
+/// @nodoc
+class _$ConnectPinRequiredCopyWithImpl<$Res>
+    implements $ConnectPinRequiredCopyWith<$Res> {
+  _$ConnectPinRequiredCopyWithImpl(this._self, this._then);
+
+  final ConnectPinRequired _self;
+  final $Res Function(ConnectPinRequired) _then;
+
+/// Create a copy of ConnectState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? url = null,Object? error = freezed,}) {
+  return _then(ConnectPinRequired(
+null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
 
 /// @nodoc
 

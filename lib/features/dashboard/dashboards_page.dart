@@ -102,73 +102,171 @@ class _DashboardsPageState extends State<DashboardsPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text('${widget.dataset.name} · dashboards'),
-      actions: [
-        IconButton(
-          tooltip: 'Auto-generate',
-          icon: const Icon(Icons.auto_awesome),
-          onPressed: _autoGenerate,
-        ),
-        IconButton(
-          tooltip: 'New from template',
-          icon: const Icon(Icons.copy),
-          onPressed: _copy,
-        ),
-      ],
-    ),
-    floatingActionButton: FloatingActionButton.extended(
-      onPressed: () => _create(),
-      icon: const Icon(Icons.add),
-      label: const Text('New dashboard'),
-    ),
-    body: FutureBuilder(
-      future: _dashboards,
-      builder: (context, snapshot) {
-        final dashboards = snapshot.data;
-        if (dashboards == null) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (dashboards.isEmpty) {
-          return const Center(child: Text('No dashboards yet.'));
-        }
-        return ListView(
-          children: [
-            for (final d in dashboards)
-              ListTile(
-                leading: const Icon(Icons.dashboard_outlined),
-                title: Text(d.name),
-                onTap: () => _open(d),
-                trailing: IconButton(
-                  tooltip: 'Delete',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () async {
-                    final confirmed = await showDialog<bool>(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        title: Text('Delete ${d.name}?'),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, false),
-                            child: const Text('Cancel'),
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final wide = MediaQuery.sizeOf(context).width >= 720;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('${widget.dataset.name} · dashboards'),
+        actions: [
+          if (wide) ...[
+            FilledButton.icon(
+              onPressed: () => _create(),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('New dashboard'),
+            ),
+            const SizedBox(width: 8),
+          ],
+          FilledButton.tonalIcon(
+            onPressed: _autoGenerate,
+            icon: const Icon(Icons.auto_awesome, size: 18),
+            label: const Text('Auto-generate'),
+          ),
+          IconButton(
+            tooltip: 'New from template',
+            icon: const Icon(Icons.copy),
+            onPressed: _copy,
+          ),
+        ],
+      ),
+      floatingActionButton: wide
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _create(),
+              icon: const Icon(Icons.add),
+              label: const Text('New dashboard'),
+            ),
+      body: FutureBuilder(
+        future: _dashboards,
+        builder: (context, snapshot) {
+          final dashboards = snapshot.data;
+          if (dashboards == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (dashboards.isEmpty) {
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 380),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: scheme.tertiaryContainer,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.dashboard_customize_outlined,
+                              size: 36,
+                              color: scheme.onTertiaryContainer,
+                            ),
                           ),
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, true),
-                            child: const Text('Delete'),
+                          const SizedBox(height: 12),
+                          Text('No dashboards yet', style: text.titleMedium),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Auto-generate an overview from your data or build '
+                            'a custom dashboard.',
+                            style: text.bodyMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 16),
+                          FilledButton.icon(
+                            onPressed: _autoGenerate,
+                            icon: const Icon(Icons.auto_awesome),
+                            label: const Text('Auto-generate'),
                           ),
                         ],
                       ),
-                    );
-                    if (!(confirmed ?? false)) return;
-                    await _repository.deleteDashboard(d.id);
-                    if (mounted) _reload();
-                  },
+                    ),
+                  ),
                 ),
               ),
-          ],
-        );
-      },
-    ),
-  );
+            );
+          }
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1120),
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                itemCount: dashboards.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                itemBuilder: (context, i) {
+              final d = dashboards[i];
+              final widgets = DashboardConfig.fromJson(
+                jsonDecode(d.configJson) as Map<String, dynamic>,
+              ).widgets.length;
+              return Card(
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+                  leading: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: scheme.tertiaryContainer,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      Icons.dashboard_outlined,
+                      color: scheme.onTertiaryContainer,
+                    ),
+                  ),
+                  title: Text(
+                    d.name,
+                    style: text.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: Text(
+                    '$widgets ${widgets == 1 ? 'widget' : 'widgets'}',
+                    style: text.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  onTap: () => _open(d),
+                  trailing: IconButton(
+                    tooltip: 'Delete',
+                    icon: Icon(Icons.delete_outline, color: scheme.error),
+                    onPressed: () async {
+                      final confirmed = await showDialog<bool>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: Text('Delete ${d.name}?'),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, false),
+                              child: const Text('Cancel'),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, true),
+                              child: const Text('Delete'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (!(confirmed ?? false)) return;
+                      await _repository.deleteDashboard(d.id);
+                      if (mounted) _reload();
+                    },
+                  ),
+                ),
+              );
+            },
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 }

@@ -84,7 +84,10 @@ class _WidgetCardState extends State<_WidgetCard> {
     final cubit = context.read<DashboardCubit>();
     final spec = widget.spec;
     final result = widget.result;
+    final scheme = Theme.of(context).colorScheme;
+    final isTile = spec.type == WidgetType.tile;
     return Card(
+      color: isTile ? scheme.primaryContainer : null,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -95,7 +98,10 @@ class _WidgetCardState extends State<_WidgetCard> {
                 Expanded(
                   child: Text(
                     spec.title,
-                    style: Theme.of(context).textTheme.titleMedium,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: isTile ? scheme.onPrimaryContainer : null,
+                    ),
                   ),
                 ),
                 if (result.series.isNotEmpty)
@@ -106,6 +112,7 @@ class _WidgetCardState extends State<_WidgetCard> {
                   ),
                 PopupMenuButton<void Function()>(
                   tooltip: 'Widget options',
+                  iconColor: isTile ? scheme.onPrimaryContainer : null,
                   onSelected: (action) => action(),
                   itemBuilder: (_) => [
                     PopupMenuItem(
@@ -129,16 +136,33 @@ class _WidgetCardState extends State<_WidgetCard> {
               ],
             ),
             if (spec.filters.isNotEmpty)
-              Text(
-                'Filtered by ${spec.filters.keys.join(', ')}',
-                style: Theme.of(context).textTheme.bodySmall,
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    for (final entry in spec.filters.entries)
+                      Chip(
+                        visualDensity: VisualDensity.compact,
+                        label: Text('${entry.key}: ${entry.value.length}'),
+                      ),
+                  ],
+                ),
               ),
             const SizedBox(height: 8),
             _content(context),
             if (result.ignored > 0)
-              Text(
-                '${result.ignored} rows without a number are left out.',
-                style: Theme.of(context).textTheme.bodySmall,
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  '${result.ignored} rows without a number are left out.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: isTile
+                        ? scheme.onPrimaryContainer
+                        : scheme.onSurfaceVariant,
+                  ),
+                ),
               ),
           ],
         ),
@@ -148,12 +172,16 @@ class _WidgetCardState extends State<_WidgetCard> {
 
   Widget _content(BuildContext context) {
     final result = widget.result;
+    final scheme = Theme.of(context).colorScheme;
     if (result.error case final error?) return Text(error);
     switch (widget.spec.type) {
       case WidgetType.tile:
         return Text(
           formatNumber(result.total ?? 0),
-          style: Theme.of(context).textTheme.displayMedium,
+          style: Theme.of(context).textTheme.displayMedium?.copyWith(
+            color: scheme.onPrimaryContainer,
+            fontWeight: FontWeight.w700,
+          ),
         );
       case WidgetType.table:
         return _Table(result);
