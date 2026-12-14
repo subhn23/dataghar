@@ -119,7 +119,10 @@ void main() {
       view.configJson,
       (await from.savedViews(sheet.id)).single.configJson,
     );
-    expect((await to.dashboards(id)).single.name, 'Main');
+    expect(
+      (await to.dashboards(id)).map((d) => d.name),
+      containsAll(['Main', 'Overview']),
+    );
     // Later local changes are stamped after the ones received.
     final driver = (await to.columns(sheet.id)).last;
     final first = (await to.searchIndex(sheet.id)).first.id;
@@ -153,12 +156,12 @@ void main() {
     expect(sheet.keyColumnId, (await to.columns(sheet.id)).first.id);
     expect(await to.rowCount(sheet.id), 0);
     expect(await to.savedViews(sheet.id), hasLength(1));
-    expect(await to.dashboards(made.id), hasLength(1));
+    expect(await to.dashboards(made.id), hasLength(2));
 
     // Adding the same setup again does not duplicate it.
     await addConfigs(to, Package.decode(bytes), datasetId: made.id);
     expect(await to.savedViews(sheet.id), hasLength(1));
-    expect(await to.dashboards(made.id), hasLength(1));
+    expect(await to.dashboards(made.id), hasLength(2));
   });
 
   test('a package cannot write outside its own dataset', () async {

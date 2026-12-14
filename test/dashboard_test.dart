@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dataghar/data/dashboard/dashboard.dart';
 import 'package:dataghar/data/data_repository.dart';
 import 'package:dataghar/data/db/database.dart';
+import 'package:dataghar/data/spreadsheet/workbook.dart';
 import 'package:dataghar/data/spreadsheet/workbook_parser.dart';
 import 'package:dataghar/features/dashboard/dashboard_cubit.dart';
 import 'package:dataghar/features/dashboard/dashboard_page.dart';
@@ -123,13 +124,50 @@ void main() {
     test('a saved dashboard reads back', () async {
       final config = DashboardConfig(widgets: [bar(splitBy: 'Supervisor')]);
       await repository.createDashboard(datasetId, 'Main', config);
-      final stored = (await repository.dashboards(datasetId)).single;
+      final stored = (await repository.dashboards(
+        datasetId,
+      )).where((d) => d.name == 'Main').single;
       expect(
         DashboardConfig.fromJson(
           jsonDecode(stored.configJson) as Map<String, dynamic>,
         ),
         config,
       );
+    });
+
+    test('import creates an Overview dashboard automatically', () async {
+      final overview = (await repository.dashboards(
+        datasetId,
+      )).where((d) => d.name == 'Overview').single;
+      final config = DashboardConfig.fromJson(
+        jsonDecode(overview.configJson) as Map<String, dynamic>,
+      );
+      expect(
+        config.widgets.map((w) => w.type),
+        containsAll([WidgetType.tile, WidgetType.pie, WidgetType.bar, WidgetType.table]),
+      );
+      for (final w in config.widgets) {
+        expect(evaluate(w, data).error, isNull);
+      }
+    });
+
+    test('generateDashboard skips near-unique columns', () {
+      final many = SheetData(
+        'fleet',
+        {
+          'ID': ColumnKind.code,
+          'Name': ColumnKind.text,
+          'Status': ColumnKind.text,
+        },
+        [
+          for (var i = 0; i < 20; i++)
+            {'ID': 'V$i', 'Name': 'Driver $i', 'Status': i.isEven ? 'Active' : 'Idle'},
+        ],
+      );
+      final config = generateDashboard({'fleet': many});
+      expect(config.widgets.any((w) => w.groupBy == 'Status'), isTrue);
+      expect(config.widgets.any((w) => w.groupBy == 'ID'), isFalse);
+      expect(config.widgets.any((w) => w.groupBy == 'Name'), isFalse);
     });
   });
 

@@ -83,31 +83,56 @@ class _PickManyState extends State<_PickMany> {
   }
 }
 
-Future<String?> askName(BuildContext context, String title) {
-  var name = '';
+Future<String?> askName(
+  BuildContext context,
+  String title, {
+  String initial = '',
+}) {
   return showDialog<String>(
     context: context,
-    builder: (context) {
-      void done() {
-        if (name.trim().isNotEmpty) Navigator.pop(context, name.trim());
-      }
+    builder: (context) => _AskNameDialog(title: title, initial: initial),
+  );
+}
 
-      return AlertDialog(
-        title: Text(title),
-        content: TextField(
-          autofocus: true,
-          decoration: const InputDecoration(labelText: 'Name'),
-          onChanged: (text) => name = text,
-          onSubmitted: (_) => done(),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(onPressed: done, child: const Text('Save')),
-        ],
-      );
-    },
+class _AskNameDialog extends StatefulWidget {
+  const _AskNameDialog({required this.title, required this.initial});
+
+  final String title;
+  final String initial;
+
+  @override
+  State<_AskNameDialog> createState() => _AskNameDialogState();
+}
+
+class _AskNameDialogState extends State<_AskNameDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _done() {
+    final name = _controller.text.trim();
+    if (name.isNotEmpty) Navigator.pop(context, name);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.title),
+    content: TextField(
+      controller: _controller,
+      autofocus: true,
+      decoration: const InputDecoration(labelText: 'Name'),
+      onSubmitted: (_) => _done(),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(onPressed: _done, child: const Text('Save')),
+    ],
   );
 }

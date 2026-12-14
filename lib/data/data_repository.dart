@@ -110,6 +110,32 @@ class DataRepository {
       for (var s = 0; s < workbook.sheets.length; s++) {
         await _insertSheet(clock, datasetId, s, workbook.sheets[s]);
       }
+      final overview = generateDashboard({
+        for (final sheet in workbook.sheets)
+          sheet.name: SheetData(
+            sheet.name,
+            {for (final c in sheet.columns) c.name: c.kind},
+            [
+              for (final row in sheet.rows)
+                {
+                  for (var c = 0; c < sheet.columns.length; c++)
+                    sheet.columns[c].name: row[c],
+                },
+            ],
+          ),
+      });
+      if (overview.widgets.isNotEmpty) {
+        await db
+            .into(db.dashboards)
+            .insert(
+              DashboardsCompanion.insert(
+                id: newId(),
+                datasetId: datasetId,
+                name: 'Overview',
+                configJson: jsonEncode(overview.toJson()),
+              ),
+            );
+      }
       await _saveClock(clock);
       return datasetId;
     });

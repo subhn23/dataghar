@@ -308,3 +308,136 @@ WidgetResult evaluate(WidgetSpec spec, SheetData? data) {
     ignored: ignored,
   );
 }
+
+/// Builds an overview dashboard from the sheets and column kinds in [data].
+DashboardConfig generateDashboard(Map<String, SheetData> data) {
+  final widgets = <WidgetSpec>[];
+  final multiSheet = data.length > 1;
+  String prefix(String sheet) => multiSheet ? '$sheet · ' : '';
+
+  for (final sheet in data.values) {
+    if (sheet.columns.isEmpty) continue;
+    widgets.add(
+      WidgetSpec(
+        title: multiSheet ? '${sheet.name} rows' : 'Total rows',
+        type: WidgetType.tile,
+        sheet: sheet.name,
+      ),
+    );
+
+    final numeric = <String>[];
+    final lowCard = <String>[];
+    final medCard = <String>[];
+
+    for (final entry in sheet.columns.entries) {
+      final col = entry.key;
+      final kind = entry.value;
+      if (kind == ColumnKind.number) {
+        var hasNum = false;
+        for (final row in sheet.rows) {
+          if (_number(row[col]) != null) {
+            hasNum = true;
+            break;
+          }
+        }
+        if (hasNum) numeric.add(col);
+        continue;
+      }
+
+      final distinct = <String>{};
+      for (final row in sheet.rows) {
+        final key = normalize(row[col], kind);
+        if (key.isNotEmpty) distinct.add(key);
+      }
+      if (distinct.length < 2) continue;
+      // Skip near-unique columns (e.g. IDs, names, phone numbers).
+      if (sheet.rows.length > 5 &&
+          distinct.length > sheet.rows.length * 0.8 &&
+          distinct.length > 15) {
+        continue;
+      }
+      if (distinct.length <= 7) {
+        lowCard.add(col);
+      } else if (distinct.length <= 30) {
+        medCard.add(col);
+      }
+    }
+
+    for (final col in numeric.take(2)) {
+      widgets.add(
+        WidgetSpec(
+          title: '${prefix(sheet.name)}Total $col',
+          type: WidgetType.tile,
+          sheet: sheet.name,
+          measure: Measure.sum,
+          measureColumn: col,
+        ),
+      );
+    }
+
+    var charts = 0;
+    for (final col in lowCard) {
+      if (charts >= 4) break;
+      widgets.add(
+        WidgetSpec(
+          title: '${prefix(sheet.name)}Rows by $col',
+          type: WidgetType.pie,
+          sheet: sheet.name,
+          groupBy: col,
+        ),
+      );
+      charts++;
+    }
+    for (final col in medCard) {
+      if (charts >= 4) break;
+      widgets.add(
+        WidgetSpec(
+          title: '${prefix(sheet.name)}Rows by $col',
+          type: WidgetType.bar,
+          sheet: sheet.name,
+          groupBy: col,
+        ),
+      );
+      charts++;
+    }
+
+    final primaryCategory = [...medCard, ...lowCard].firstOrNull;
+    if (numeric.isNotEmpty && primaryCategory != null) {
+      final numCol = numeric.first;
+      widgets.add(
+        WidgetSpec(
+          title: '${prefix(sheet.name)}Total $numCol by $primaryCategory',
+          type: WidgetType.bar,
+          sheet: sheet.name,
+          groupBy: primaryCategory,
+          measure: Measure.sum,
+          measureColumn: numCol,
+        ),
+      );
+    }
+
+    if (lowCard.length >= 2 || (medCard.isNotEmpty && lowCard.isNotEmpty)) {
+      final group = medCard.isNotEmpty ? medCard.first : lowCard.first;
+      final split = medCard.isNotEmpty ? lowCard.first : lowCard[1];
+      widgets.add(
+        WidgetSpec(
+          title: '${prefix(sheet.name)}Rows by $group and $split',
+          type: WidgetType.bar,
+          sheet: sheet.name,
+          groupBy: group,
+          splitBy: split,
+        ),
+      );
+    }
+
+    widgets.add(
+      WidgetSpec(
+        title: sheet.name,
+        type: WidgetType.table,
+        sheet: sheet.name,
+      ),
+    );
+  }
+
+  return DashboardConfig(widgets: widgets);
+}

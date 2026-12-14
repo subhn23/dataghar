@@ -43,8 +43,11 @@ class _DashboardsPageState extends State<DashboardsPage> {
     if (mounted) _reload();
   }
 
-  Future<void> _create([DashboardConfig? template]) async {
-    final name = await askName(context, 'New dashboard');
+  Future<void> _create({
+    DashboardConfig? template,
+    String initialName = '',
+  }) async {
+    final name = await askName(context, 'New dashboard', initial: initialName);
     if (name == null) return;
     final dashboard = await _repository.createDashboard(
       widget.dataset.id,
@@ -52,6 +55,19 @@ class _DashboardsPageState extends State<DashboardsPage> {
       template ?? const DashboardConfig(),
     );
     if (mounted) await _open(dashboard);
+  }
+
+  Future<void> _autoGenerate() async {
+    final data = await _repository.sheetData(widget.dataset.id);
+    if (!mounted) return;
+    final config = generateDashboard(data);
+    if (config.widgets.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No data to build a dashboard from.')),
+      );
+      return;
+    }
+    await _create(template: config, initialName: 'Overview');
   }
 
   /// Copies the widgets, not the data, of an existing dashboard.
@@ -79,7 +95,7 @@ class _DashboardsPageState extends State<DashboardsPage> {
     );
     if (picked == null || !mounted) return;
     await _create(
-      DashboardConfig.fromJson(
+      template: DashboardConfig.fromJson(
         jsonDecode(picked.configJson) as Map<String, dynamic>,
       ),
     );
@@ -91,6 +107,11 @@ class _DashboardsPageState extends State<DashboardsPage> {
       title: Text('${widget.dataset.name} · dashboards'),
       actions: [
         IconButton(
+          tooltip: 'Auto-generate',
+          icon: const Icon(Icons.auto_awesome),
+          onPressed: _autoGenerate,
+        ),
+        IconButton(
           tooltip: 'New from template',
           icon: const Icon(Icons.copy),
           onPressed: _copy,
@@ -98,7 +119,7 @@ class _DashboardsPageState extends State<DashboardsPage> {
       ],
     ),
     floatingActionButton: FloatingActionButton.extended(
-      onPressed: _create,
+      onPressed: () => _create(),
       icon: const Icon(Icons.add),
       label: const Text('New dashboard'),
     ),
