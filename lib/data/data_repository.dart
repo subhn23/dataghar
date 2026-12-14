@@ -646,6 +646,21 @@ class DataRepository {
     return result;
   }
 
+  /// After taking in changes from another device, later local changes must be
+  /// stamped after them.
+  Future<void> advanceClock(String seen) async {
+    final stored = await (db.select(
+      db.meta,
+    )..where((m) => m.name.equals('hlc'))).getSingleOrNull();
+    if (stored == null || stored.value.compareTo(seen) < 0) {
+      await db
+          .into(db.meta)
+          .insertOnConflictUpdate(
+            MetaCompanion.insert(name: 'hlc', value: seen),
+          );
+    }
+  }
+
   Future<Hlc> _clock() async {
     final values = {
       for (final row in await db.select(db.meta).get()) row.name: row.value,

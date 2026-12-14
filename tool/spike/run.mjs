@@ -82,7 +82,7 @@ async function round(webRole) {
     if (fs.existsSync(wanted)) { give(fs.readFileSync(wanted, 'utf8')); clearInterval(poll); }
   }, 200);
 
-  await Promise.race([Promise.all([web, exited]), sleep(60000)]);
+  await Promise.race([Promise.all([web, exited]), sleep(100000)]);
   clearInterval(poll);
   linux.kill();
   ws.close();

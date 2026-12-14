@@ -1,18 +1,20 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import 'signal_code.dart';
+import 'transfer.dart';
 
 /// A direct, encrypted channel to one other device on the same network.
 ///
 /// One side calls [createOffer] and later [acceptAnswer]; the other calls
 /// [acceptOffer]. The codes travel by hand, so no server is involved.
-class PeerLink {
+class PeerLink implements Channel {
   RTCPeerConnection? _connection;
   RTCDataChannel? _channel;
   final _open = Completer<void>();
-  final _messages = StreamController<String>();
+  final _messages = StreamController<Object>();
   final _closed = Completer<void>();
 
   /// Completes when messages can be sent.
@@ -20,7 +22,8 @@ class PeerLink {
 
   /// Completes when the other side goes away.
   Future<void> get closed => _closed.future;
-  Stream<String> get messages => _messages.stream;
+  @override
+  Stream<Object> get messages => _messages.stream;
 
   /// Set once both codes are known.
   String? confirmation;
@@ -29,7 +32,16 @@ class PeerLink {
   Future<String> createOffer() async {
     final connection = await _connect();
     _use(await connection.createDataChannel('data', RTCDataChannelInit()));
-    await connection.setLocalDescription(await connection.createOffer());
+    // Data only: audio and video sections would treble the size of the code.
+    await connection.setLocalDescription(
+      await connection.createOffer({
+        'mandatory': {
+          'OfferToReceiveAudio': false,
+          'OfferToReceiveVideo': false,
+        },
+        'optional': <Object>[],
+      }),
+    );
     _offerSdp = await _gathered(connection);
     return encodeSignal('offer', _offerSdp!);
   }
@@ -57,7 +69,12 @@ class PeerLink {
     await _connection!.setRemoteDescription(RTCSessionDescription(sdp, type));
   }
 
-  Future<void> send(String text) => _channel!.send(RTCDataChannelMessage(text));
+  @override
+  Future<void> send(Object message) => _channel!.send(
+    message is String
+        ? RTCDataChannelMessage(message)
+        : RTCDataChannelMessage.fromBinary(message as Uint8List),
+  );
 
   Future<void> close() async {
     await _channel?.close();
@@ -80,7 +97,8 @@ class PeerLink {
   void _use(RTCDataChannel channel) {
     _channel = channel;
     channel.onMessage = (message) {
-      if (!_messages.isClosed) _messages.add(message.text);
+      if (_messages.isClosed) return;
+      _messages.add(message.isBinary ? message.binary : message.text);
     };
     void check(RTCDataChannelState state) {
       if (state == RTCDataChannelState.RTCDataChannelOpen &&
@@ -115,6 +133,15 @@ class PeerLink {
     check(await connection.getIceGatheringState());
     // Some platforms never report completion; take what there is.
     await done.future.timeout(const Duration(seconds: 3), onTimeout: () {});
-    return (await connection.getLocalDescription())!.sdp!;
+    final sdp = (await connection.getLocalDescription())!.sdp!;
+    // Only UDP is used on a local network; TCP addresses just lengthen the code.
+    return sdp
+        .split('\n')
+        .where(
+          (line) =>
+              !(line.startsWith('a=candidate') &&
+                  line.toLowerCase().contains(' tcp ')),
+        )
+        .join('\n');
   }
 }

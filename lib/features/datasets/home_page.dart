@@ -23,12 +23,12 @@ class HomePage extends StatelessWidget {
         title: const Text('DataGhar'),
         actions: [
           IconButton(
-            tooltip: 'Connect devices (trial)',
+            tooltip: 'Send to another device',
             icon: const Icon(Icons.devices),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => BlocProvider(
-                  create: (_) => ConnectCubit(),
+                  create: (_) => ConnectCubit(context.read<DataRepository>()),
                   child: const ConnectPage(),
                 ),
               ),

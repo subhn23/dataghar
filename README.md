@@ -15,8 +15,8 @@ DataGhar keeps a copy on your device, and everything after that happens locally.
 
 ## Status
 
-DataGhar is in early development. The single-device app works; connecting
-devices is at the trial stage: a screen that connects two of them and sends text.
+DataGhar is in early development. The single-device app works, and can send
+data to another device. Keeping two devices in sync is not built yet.
 
 | Platform | State |
 | --- | --- |
@@ -63,17 +63,30 @@ devices is at the trial stage: a screen that connects two of them and sends text
 - Reuse a dashboard's layout on another dataset with the same column names. Only
   the configuration is copied, never the data.
 
-## Connecting devices (trial)
+## Sending to another device
 
 The devices icon on the home screen connects two devices on the same network
 with WebRTC. No server is involved, not even to set up the connection:
 
-1. On one device choose **Start** and copy the code it shows to the other.
-2. On the other choose **Join**, paste the code and copy the reply back.
-3. Both screens show the same six-digit number once connected.
+1. On one device choose **Start**. It shows a code, as text and as a QR code.
+2. On the other choose **Join**, then paste or scan that code. Give its reply
+   back to the first device in the same way.
+3. Check that both show the same six-digit number, and confirm it. Nothing can
+   be sent or accepted before that.
+4. Choose a dataset and send it. The other device must accept.
 
-It has been tried between the Linux app and the WebAssembly web app on one
-computer, in both directions. Two separate devices have not been tried yet.
+- **With data** sends the rows, edit history, saved views and dashboards. If the
+  other device already has that dataset, it can replace it or keep its own.
+- **Setup only** sends sheet and column names, saved views and dashboards, but no
+  rows, search text or filter values. Add them to a dataset with the same column
+  names, or to a new empty one. Names you typed, such as dashboard titles, are
+  included.
+
+The web app can scan QR codes with a camera. Linux has no scanner, so paste the
+code there.
+
+Transfers have been tried between the Linux app and the web app on one computer,
+in both directions. Two separate devices and a real camera have not been tried.
 
 To repeat that automatic trial (needs Node and Chromium):
 
@@ -86,7 +99,9 @@ flutter build linux --release   # restore the normal app
 
 ## Privacy and security
 
-- There is no account, server, analytics or telemetry.
+- There is no account, server, analytics or telemetry in DataGhar's own code.
+- On Android, QR scanning uses Google's ML Kit, which may report usage
+  statistics to Google. This is to be resolved before an Android release.
 - On Linux and Android the database is encrypted with
   [SQLite3 Multiple Ciphers](https://github.com/utelle/SQLite3MultipleCiphers).
   A random 256-bit key is generated on first launch and kept in the system's
@@ -157,6 +172,7 @@ install -Dm644 linux/packaging/org.dataghar.dataghar.png \
 | [excel_plus](https://pub.dev/packages/excel_plus), [csv_plus](https://pub.dev/packages/csv_plus) | Reading spreadsheets |
 | [fl_chart](https://pub.dev/packages/fl_chart) | Pie charts |
 | [flutter_webrtc](https://pub.dev/packages/flutter_webrtc) | The direct connection between devices |
+| [qr_flutter](https://pub.dev/packages/qr_flutter), [mobile_scanner](https://pub.dev/packages/mobile_scanner) | Showing and scanning QR codes |
 | [flutter_secure_storage](https://pub.dev/packages/flutter_secure_storage) | The database key |
 
 ```
@@ -175,7 +191,9 @@ added row and edited cell so that sync can be built on it later.
 [sqlite3.dart releases](https://github.com/simolus3/sqlite3.dart/releases)
 (3.9.3) and `web/drift_worker.js` from the
 [drift releases](https://github.com/simolus3/drift/releases) (2.36.0). Update
-them together with those packages.
+them together with those packages. `web/zxing.min.js` is
+[@zxing/library](https://github.com/zxing-js/library) 0.23.0 (Apache-2.0), served
+with the app so that the scanner loads nothing from other sites.
 
 The icons are drawn in `assets/icon/*.svg`. After changing them, run
 `tool/make_icons.sh` (needs `rsvg-convert`).
@@ -188,7 +206,7 @@ The icons are drawn in `assets/icon/*.svg`. After changing them, run
 - [x] Dashboards and templates
 - [x] Connection trial over the local network (WebRTC)
 - [ ] Bluetooth fallback, which needs an Android phone as one of the two devices
-- [ ] Send datasets or templates to another device
+- [x] Send datasets or their setup to another device
 - [ ] Sync between devices, with per-device view or edit permission
 - [ ] Optional Google Drive backup, encrypted or not
 

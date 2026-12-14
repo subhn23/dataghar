@@ -1,6 +1,12 @@
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
+import 'package:dataghar/data/db/database.dart';
+import 'package:dataghar/data/db/open.dart';
+
+/// The runner starts the browser with an empty profile.
+Future<AppDatabase> openDatabase() => openAppDatabase();
+
 String get role => Uri.base.queryParameters['role']!;
 
 // The console is the only channel out of the page for the test runner.

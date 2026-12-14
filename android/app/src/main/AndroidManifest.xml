@@ -2,6 +2,9 @@
     <!-- For the direct connection between devices on the local network. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <!-- For scanning pairing codes. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application
         android:label="DataGhar"
         android:name="${applicationName}"

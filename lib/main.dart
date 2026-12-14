@@ -3,11 +3,13 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/data_repository.dart';
 import 'data/db/open.dart';
+import 'features/connect/scan_page.dart';
 import 'features/datasets/cubits.dart';
 import 'features/datasets/home_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  configureScanner();
   try {
     runApp(DataGharApp(repository: DataRepository(await openAppDatabase())));
   } catch (e) {

@@ -1,5 +1,12 @@
 import 'dart:io';
 
+import 'package:dataghar/data/db/database.dart';
+import 'package:drift/native.dart';
+
+/// In memory, so that the trial never touches real data.
+Future<AppDatabase> openDatabase() async =>
+    AppDatabase(NativeDatabase.memory());
+
 String get role => Platform.environment['SPIKE_ROLE']!;
 String get _dir => Platform.environment['SPIKE_DIR']!;
 
