@@ -147,6 +147,7 @@ class Transfer {
           _release();
         case 'decline':
           _outgoing = null;
+          _release();
           _emit(const Failed('The other device declined.'));
         case 'done':
           _outgoing = null;
@@ -160,6 +161,7 @@ class Transfer {
       _outgoing = null;
       _incoming = null;
       _buffer = null;
+      _release();
       _emit(Failed('Transfer failed: $e'));
     }
   }

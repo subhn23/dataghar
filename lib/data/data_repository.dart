@@ -540,13 +540,21 @@ class DataRepository {
 
   /// Stored values of the given rows, keyed by row id.
   Future<Map<String, Map<String, Object?>>> valuesOf(List<String> ids) async {
-    final records = await (db.select(
-      db.records,
-    )..where((r) => r.id.isIn(ids))).get();
-    return {
-      for (final r in records)
-        r.id: jsonDecode(r.valuesJson) as Map<String, Object?>,
-    };
+    const chunkSize = 500;
+    final result = <String, Map<String, Object?>>{};
+    for (var i = 0; i < ids.length; i += chunkSize) {
+      final chunk = ids.sublist(
+        i,
+        i + chunkSize < ids.length ? i + chunkSize : ids.length,
+      );
+      final records = await (db.select(
+        db.records,
+      )..where((r) => r.id.isIn(chunk))).get();
+      for (final r in records) {
+        result[r.id] = jsonDecode(r.valuesJson) as Map<String, Object?>;
+      }
+    }
+    return result;
   }
 
   /// The different values of a column: normalized form to how it is written.

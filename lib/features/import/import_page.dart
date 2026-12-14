@@ -106,10 +106,51 @@ class _Result extends StatelessWidget {
   );
 }
 
-class _Review extends StatelessWidget {
+class _Review extends StatefulWidget {
   const _Review(this.workbook);
 
   final ParsedWorkbook workbook;
+
+  @override
+  State<_Review> createState() => _ReviewState();
+}
+
+class _ReviewState extends State<_Review> {
+  late List<List<bool>> _keyable = _computeAll(widget.workbook);
+
+  List<List<bool>> _computeAll(ParsedWorkbook workbook) => [
+    for (final sheet in workbook.sheets)
+      [for (var c = 0; c < sheet.columns.length; c++) canBeKey(sheet, c)],
+  ];
+
+  @override
+  void didUpdateWidget(_Review oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final oldSheets = oldWidget.workbook.sheets;
+    final newSheets = widget.workbook.sheets;
+    if (oldSheets.length != newSheets.length) {
+      _keyable = _computeAll(widget.workbook);
+      return;
+    }
+    for (var s = 0; s < newSheets.length; s++) {
+      final oldSheet = oldSheets[s];
+      final newSheet = newSheets[s];
+      if (identical(oldSheet, newSheet)) continue;
+      if (!identical(oldSheet.rows, newSheet.rows) ||
+          oldSheet.columns.length != newSheet.columns.length) {
+        _keyable[s] = [
+          for (var c = 0; c < newSheet.columns.length; c++)
+            canBeKey(newSheet, c),
+        ];
+      } else {
+        for (var c = 0; c < newSheet.columns.length; c++) {
+          if (oldSheet.columns[c].kind != newSheet.columns[c].kind) {
+            _keyable[s][c] = canBeKey(newSheet, c);
+          }
+        }
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -118,7 +159,7 @@ class _Review extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       children: [
         Text('Check the columns, then import.'),
-        for (final (s, sheet) in workbook.sheets.indexed)
+        for (final (s, sheet) in widget.workbook.sheets.indexed)
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -159,7 +200,7 @@ class _Review extends StatelessWidget {
                     items: [
                       const DropdownMenuItem(value: -1, child: Text('None')),
                       for (final (c, column) in sheet.columns.indexed)
-                        if (canBeKey(sheet, c))
+                        if (_keyable[s][c])
                           DropdownMenuItem(value: c, child: Text(column.name)),
                     ],
                   ),

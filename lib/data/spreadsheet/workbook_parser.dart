@@ -59,7 +59,7 @@ String _text(Uint8List bytes) {
   } on FormatException {
     text = latin1.decode(bytes);
   }
-  return text.startsWith('﻿') ? text.substring(1) : text;
+  return text.startsWith('\uFEFF') ? text.substring(1) : text;
 }
 
 Object? _value(CellValue? value) => switch (value) {

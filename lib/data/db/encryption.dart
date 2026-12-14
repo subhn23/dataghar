@@ -42,20 +42,25 @@ void encryptDatabaseFile(File file, String key) {
   original.close();
 
   final copy = file.copySync('${file.path}.encrypting');
-  final db = sqlite3.open(copy.path);
   try {
-    if (db.select('PRAGMA cipher').isEmpty) {
-      throw StateError('This build of SQLite cannot encrypt.');
+    final db = sqlite3.open(copy.path);
+    try {
+      if (db.select('PRAGMA cipher').isEmpty) {
+        throw StateError('This build of SQLite cannot encrypt.');
+      }
+      db.execute("PRAGMA rekey = '$key'");
+    } finally {
+      db.close();
     }
-    db.execute("PRAGMA rekey = '$key'");
-  } finally {
-    db.close();
+    final check = sqlite3.open(copy.path);
+    try {
+      unlockWith(key)(check);
+    } finally {
+      check.close();
+    }
+    copy.renameSync(file.path);
+  } catch (_) {
+    if (copy.existsSync()) copy.deleteSync();
+    rethrow;
   }
-  final check = sqlite3.open(copy.path);
-  try {
-    unlockWith(key)(check);
-  } finally {
-    check.close();
-  }
-  copy.renameSync(file.path);
 }
